@@ -2,7 +2,8 @@
 // Kann auch selbst die Lobby aufmachen (dann laeuft engine.js hier drin, ganz ohne PC).
 import { MAPS, buildMap, renderMap, moveCircle, visPoly, roomLabels, blocked, loadMapAssets, updateMovers, speedAt, SHUT } from "./maps.js";
 import { AVATARS, loadAvatars, drawChar, bustCanvas, avatarOf, avatarImg } from "./chars.js";
-import { GAMES, TASK_CSS } from "./tasks.js";
+import { GAMES, TASK_CSS, TIPS, taskBg, TASK_BG } from "./tasks.js";
+import { bloodOn, loadBlood, drawPool, splatCanvas, poolCanvas } from "./blood.js";
 
 const $ = (s) => document.querySelector(s);
 const qs = new URLSearchParams(location.search);
@@ -135,7 +136,7 @@ function renderHostOpts(m) {
   $("#hopts").innerHTML =
     `<div class="hopt"><span>Karte</span>${MAPS.map((d, i) => `<button class="${SET.map === i ? "sel" : ""}" data-k="map" data-v="${i}">${d.name}</button>`).join("")}</div>` +
     opt("moles", [0, 1, 2], "Verräter", v => v || "Auto") + opt("tasks", [3, 5, 7], "Aufgaben", v => v) + opt("talk", [30, 45, 90], "Diskussion", v => v + " s") +
-    opt("mode3d", [false, true], "🧪 3D", yn) + opt("facecam", [false, true], "🧪 Facecam", yn) + opt("voice", [false, true], "🧪 Sprachchat", yn);
+    opt("blood", [true, false], "🩸 Blut", yn) + opt("mode3d", [false, true], "🧪 3D", yn) + opt("facecam", [false, true], "🧪 Facecam", yn) + opt("voice", [false, true], "🧪 Sprachchat", yn);
 }
 $("#hopts").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b || !HOST) return; const v = b.dataset.v; HOST.E.setSet(b.dataset.k, v === "true" ? true : v === "false" ? false : +v); vib(8); });
 $("#lstart").onclick = () => link.send({ t: "start" });
@@ -161,6 +162,7 @@ async function startRound(m) {
   if (S.set.voice && !window.__voice) { try { const v = await import("./voice.js"); window.__voice = v.startVoice({ onId: (id) => link.send({ t: "vpeer", id }), me: S.me }); } catch (e) { console.warn("Voice", e); } }
   else if (window.__voice && window.__voice.id) link.send({ t: "vpeer", id: window.__voice.id });
 }
+const USE_IC = { "📹": "cams", "🔔": "bell", "🙈": "hide", "🔒": "door", "🚪": "door", "✋": "use" };
 // Rollen-Countdown: 3-2-1, dann Rolle, dann "Los!"
 function runIntro(left) {
   S.introEnd = performance.now() + left * 1000;
@@ -176,6 +178,7 @@ function runIntro(left) {
       if (big.dataset.n !== "role") {
         big.dataset.n = "role";
         big.textContent = S.role === "mole" ? "VERRÄTER" : "CREW";
+        $("#ovRole").classList.add(S.role === "mole" ? "mole" : "crew"); big.classList.remove("pop"); void big.offsetWidth; big.classList.add("pop");
         big.style.color = S.role === "mole" ? "var(--red)" : "var(--blue)";
         sub.textContent = S.role === "mole" ? "Kill heimlich die Crew, sabotiere, flieh durch die Schächte – und lüg beim Meeting. Deine Aufgaben sind nur Tarnung." : "Erledigt alle Aufgaben und findet heraus, wer der Verräter ist.";
         mates.innerHTML = "";
@@ -186,7 +189,7 @@ function runIntro(left) {
     } else if (big.dataset.n !== "go") { big.dataset.n = "go"; big.textContent = "LOS!"; big.style.color = "#6aff7a"; sub.textContent = ""; tone(988, 0.25, "square", 0.06); }
     requestAnimationFrame(step);
   };
-  $("#roleBig").dataset.n = ""; step();
+  $("#roleBig").dataset.n = ""; $("#ovRole").classList.remove("mole", "crew"); step();
 }
 function renderTasks() {
   const t = $("#tlist"), M = S.map; if (!M) return;
@@ -276,7 +279,8 @@ function updateTargets() {
   target.kill = free && S.alive && S.role === "mole" ? nearest([...S.others.values()].filter(o => !o.ghost && !S.mates.includes(o.id)).map(o => ({ id: o.id, x: o.rx, y: o.ry })), RANGE.kill) : null;
   target.hatch = free && S.alive && S.role === "mole" ? M.def.hatches.map((h, i) => ({ ...h, i })).find(h => Math.hypot(h.x - S.x, h.y - S.y) < RANGE.hatch) : null;
   $("#bUse").disabled = !target.use || (target.use.k === "bell" && (S.bell <= 0 || S.bellCd > 0 || S.sab?.k === "crit"));
-  $("#useIc").textContent = target.use ? target.use.ic : "✋"; $("#useTxt").textContent = target.use ? target.use.n : "BENUTZEN";
+  { const ic = target.use ? target.use.ic : ""; const im = USE_IC[ic] || (ic ? null : "use"); const key = im || ic; if ($("#useIc").dataset.k !== key) { $("#useIc").dataset.k = key; $("#useIc").innerHTML = im ? `<img src="assets/ui/ic_${im}.webp" alt="">` : ic; } }
+  $("#useTxt").textContent = target.use ? target.use.n : "BENUTZEN";
   $("#bRep").disabled = !target.rep;
   $("#bKill").disabled = !target.kill || S.cd > 0; $("#cdTxt").textContent = S.cd > 0 ? S.cd : "";
   $("#bSab").disabled = !free || !S.alive || (!!S.sab || S.sabCd > 0) && S.doorCd > 0;
@@ -335,6 +339,22 @@ let camRaf = 0;
 function openCams() { S.cams = true; S.cv = []; link.send({ t: "cams", on: true }); ov("ovCams", true); drawCams(); }
 function closeCams() { if (!S.cams) return; S.cams = false; link.send({ t: "cams", on: false }); ov("ovCams", false); cancelAnimationFrame(camRaf); }
 $("#camsX").onclick = closeCams;
+function drawShadow(g2, X, Y, sc, mv, t, n) {
+  g2.save();
+  g2.filter = `blur(${Math.max(1.5, sc * 0.07)}px)`;
+  g2.fillStyle = "rgba(4,7,6,.88)";
+  if (mv < 0) { // liegt am Boden
+    if (bloodOn(S.set)) { g2.fillStyle = "rgba(70,6,8,.7)"; g2.beginPath(); g2.ellipse(X, Y, sc * 0.9, sc * 0.4, 0, 0, 7); g2.fill(); g2.fillStyle = "rgba(4,7,6,.88)"; }
+    g2.beginPath(); g2.ellipse(X, Y - sc * 0.15, sc * 0.75, sc * 0.22, 0, 0, 7); g2.fill(); g2.beginPath(); g2.arc(X - sc * 0.85, Y - sc * 0.15, sc * 0.2, 0, 7); g2.fill();
+  } else {
+    const bob = mv ? Math.abs(Math.sin(t * 8 + n)) * sc * 0.07 : 0, sw = mv ? Math.sin(t * 8 + n) * sc * 0.12 : 0;
+    g2.beginPath(); g2.ellipse(X, Y, sc * 0.35, sc * 0.12, 0, 0, 7); g2.fill();
+    g2.fillRect(X - sc * 0.17 + sw * 0.5, Y - sc * 0.6, sc * 0.13, sc * 0.6); g2.fillRect(X + sc * 0.04 - sw * 0.5, Y - sc * 0.6, sc * 0.13, sc * 0.6);
+    g2.beginPath(); g2.ellipse(X, Y - sc * 0.95 - bob, sc * 0.3, sc * 0.48, 0, 0, 7); g2.fill();
+    g2.beginPath(); g2.arc(X, Y - sc * 1.6 - bob, sc * 0.22, 0, 7); g2.fill();
+  }
+  g2.restore();
+}
 function drawCams() {
   if (!S.cams) return;
   camRaf = requestAnimationFrame(drawCams);
@@ -346,9 +366,13 @@ function drawCams() {
     const ox = (i % 2) * cw, oy = Math.floor(i / 2) * ch;
     g2.save(); g2.beginPath(); g2.rect(ox + 2, oy + 2, cw - 4, ch - 4); g2.clip();
     const k = sc / S.MS; g2.drawImage(S.mapImg, ox + cw / 2 - cam.x * sc, oy + ch / 2 - cam.y * sc, S.mapImg.width * k, S.mapImg.height * k);
-    for (const [ci, id, x, y, f, mv] of S.cv) { if (ci !== i) continue; const p = S.players.find(q => q.id === id); if (!p) continue; drawChar(g2, p.av, ox + cw / 2 + (x - cam.x) * sc, oy + ch / 2 + (y - cam.y) * sc, sc, { frame: mv < 0 ? 7 : mv ? Math.floor(t * 8) % 4 : 4, flip: f < 0, name: p.name }); }
+    // Leute nur als unkenntliche Schatten (sonst weiss man immer, wer wo ist)
+    S.cv.forEach(([ci, , x, y, f, mv], n) => { if (ci === i) drawShadow(g2, ox + cw / 2 + (x - cam.x) * sc, oy + ch / 2 + (y - cam.y) * sc, sc, mv, t, n); });
     // Ueberwachungs-Optik
-    g2.fillStyle = "rgba(20,40,30,.18)"; g2.fillRect(ox, oy, cw, ch);
+    g2.fillStyle = "rgba(20,40,30,.22)"; g2.fillRect(ox, oy, cw, ch);
+    // Rauschen + Bildstoerung
+    for (let k = 0; k < 40; k++) { g2.fillStyle = `rgba(255,255,255,${Math.random() * 0.08})`; g2.fillRect(ox + Math.random() * cw, oy + Math.random() * ch, 2 * dpr + Math.random() * 30 * dpr, dpr); }
+    if (Math.random() < 0.02) { g2.fillStyle = "rgba(255,255,255,.08)"; g2.fillRect(ox, oy + Math.random() * ch, cw, 10 * dpr); }
     for (let y = oy; y < oy + ch; y += 4 * dpr) { g2.fillStyle = "rgba(0,0,0,.12)"; g2.fillRect(ox, y, cw, dpr); }
     g2.restore();
     g2.fillStyle = "#fff"; g2.font = `900 ${12 * dpr}px Nunito, Arial`; g2.textAlign = "left"; g2.textBaseline = "top"; g2.fillText("📹 " + cam.n, ox + 8 * dpr, oy + 6 * dpr);
@@ -370,7 +394,22 @@ function openTask(t) {
     return;
   }
   const g = GAMES[t.g];
-  taskClean = g ? g(box, t.p || {}, () => taskDone(t)) || null : null;
+  box.hint = null;
+  const bgUrl = taskBg(t.id);
+  $("#ovTask").style.backgroundImage = bgUrl ? `linear-gradient(rgba(8,10,20,.62),rgba(8,10,20,.9)),url("${bgUrl}")` : "";
+  taskClean = g ? g(box, t.p || {}, () => taskDone(t), { bg: TASK_BG[t.id] }) || null : null;
+  // Tipps: nach 12 s ein Hinweis, nach 25 s hilft das Spiel aktiv mit (blinkt, zeigt nochmal ...)
+  const hint = $("#taskHint"); hint.className = ""; hint.innerHTML = "";
+  const tip = TIPS[t.g] || [];
+  const show = (lvl) => {
+    if (S.task !== t) return;
+    const txt = tip[Math.min(lvl, tip.length - 1)]; if (!txt) return;
+    hint.innerHTML = `<b>💡 Tipp</b> ${txt}`; hint.className = "on"; vib(20); tone(880, 0.08, "sine", 0.06);
+    if (lvl >= 1 && typeof box.hint === "function") try { box.hint(lvl); } catch (e) {}
+  };
+  const h1 = setTimeout(() => show(0), 12000), h2 = setTimeout(() => show(1), 25000), h3 = setInterval(() => { if (S.task === t && typeof box.hint === "function") try { box.hint(2); } catch (e) {} }, 9000);
+  const inner = taskClean;
+  taskClean = () => { clearTimeout(h1); clearTimeout(h2); clearInterval(h3); hint.className = ""; if (inner) inner(); };
 }
 function taskDone(t) {
   if (t.id === "_fuse") link.send({ t: "fixLights" });
@@ -387,26 +426,42 @@ function playKill(killerAv, victimAv, iAmVictim) {
   const c = $("#killCv"); ov("ovKill", true); killUntil = performance.now() + 2150;
   const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
   c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px";
-  const g2 = c.getContext("2d"), t0 = performance.now(), D = 2100, S2 = Math.min(W, H) * dpr / 3.2;
+  const g2 = c.getContext("2d"), t0 = performance.now(), D = 2100, S2 = Math.min(W, H) * dpr / 3.2, gore = bloodOn(S.set);
+  const drops = [], marks = Array.from({ length: 3 }, (_, i) => ({ x: (0.15 + Math.random() * 0.7) * W * dpr, y: (0.1 + Math.random() * 0.5) * H * dpr, s: (0.6 + Math.random() * 0.5) * S2, k: (Math.random() * 1000) | 0, at: 0.23 + i * 0.02 }));
+  let sprayed = false;
   vib(iAmVictim ? [60, 40, 300] : [40, 30, 120]);
   tone(220, 0.25, "sawtooth", 0.06, 0, 1.8); tone(90, 0.35, "square", 0.12, 0.42, 0.5); tone(60, 0.5, "sine", 0.18, 0.45);
   const fr = () => {
     const u = (performance.now() - t0) / D;
     if (u >= 1) { ov("ovKill", false); return; }
     g2.clearRect(0, 0, c.width, c.height);
-    const bg = g2.createLinearGradient(0, 0, 0, c.height); bg.addColorStop(0, "#2a0608"); bg.addColorStop(1, "#5a0e10"); g2.fillStyle = bg; g2.fillRect(0, 0, c.width, c.height);
+    const bg = g2.createLinearGradient(0, 0, 0, c.height); bg.addColorStop(0, "#0c0e13"); bg.addColorStop(0.7, "#1b1e25"); bg.addColorStop(1, "#2a2d35"); g2.fillStyle = bg; g2.fillRect(0, 0, c.width, c.height);
     // Speedlines
     g2.strokeStyle = "rgba(255,255,255,.08)"; g2.lineWidth = 3 * dpr; for (let i = 0; i < 26; i++) { const y = (i * 97 % 100) / 100 * c.height; g2.beginPath(); g2.moveTo(0, y); g2.lineTo(c.width, y + (i % 3 - 1) * 40); g2.stroke(); }
     const fy = c.height * 0.78, cx = c.width / 2;
     const run = Math.min(1, u / 0.22), hit = u > 0.22, fall = Math.min(1, Math.max(0, (u - 0.3) / 0.25));
     const shake = hit && u < 0.4 ? (Math.random() - 0.5) * 18 * dpr : 0;
     g2.save(); g2.translate(shake, shake * 0.5);
+    // Blutlache unter dem Opfer
+    if (gore && fall > 0) { const pc = poolCanvas("kill" + victimAv), pw = S2 * 2.6 * Math.min(1, 0.2 + fall), ph = pw * 0.22; g2.drawImage(pc, cx + S2 * 0.8 - pw / 2, fy - ph * 0.45, pw, ph); }
     // Opfer
     if (fall < 1) { g2.save(); g2.translate(cx + S2 * 0.35 + fall * S2 * 0.2, fy); g2.rotate(fall * 1.45); drawChar(g2, victimAv, 0, 0, S2, { frame: 5 }); g2.restore(); }
     else drawChar(g2, victimAv, cx + S2 * 0.7, fy, S2, { frame: 7 });
     // Angreifer kommt von links angelaufen
     drawChar(g2, killerAv, cx - S2 * 1.6 + run * S2 * 1.35, fy, S2, { frame: hit ? 6 : Math.floor(u * 40) % 4 });
     g2.restore();
+    // Blut: Fontaene + Pfuetze + Spritzer auf dem "Bildschirm"
+    if (gore) {
+      const vx = cx + S2 * 0.35 + fall * S2 * 0.35, vy = fy - S2 * (1.15 - fall * 0.9);
+      if (hit && !sprayed) { sprayed = true; for (let i = 0; i < 70; i++) { const a = -Math.PI / 2 + (Math.random() - 0.3) * 1.9; const sp = (0.6 + Math.random() * 1.4) * S2 * 2.2; drops.push({ x: vx, y: vy, px: vx, py: vy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: (0.8 + Math.random() * Math.random() * 3.2) * dpr }); } }
+      g2.lineCap = "round";
+      for (const d of drops) {
+        if (d.vy || d.vx) { d.px = d.x; d.py = d.y; d.vy += S2 * 7 * (1 / 60); d.x += d.vx / 60; d.y += d.vy / 60; if (d.y > fy + d.r * 3) { d.y = fy + Math.random() * d.r * 4; d.vx = 0; d.vy = 0; } }
+        if (d.vy || d.vx) { g2.strokeStyle = "rgba(120,10,14,.85)"; g2.lineWidth = d.r * 2; g2.beginPath(); g2.moveTo(d.px, d.py); g2.lineTo(d.x, d.y); g2.stroke(); }
+        else { g2.fillStyle = "rgba(70,4,7,.9)"; g2.beginPath(); g2.ellipse(d.x, d.y, d.r * 1.6, d.r * 0.5, 0, 0, 7); g2.fill(); }
+      }
+      for (const m of marks) if (u > m.at) { const k = Math.min(1, (u - m.at) * 8); g2.globalAlpha = 0.85; g2.drawImage(splatCanvas(m.k, 256), m.x - m.s * k / 2, m.y - m.s * k / 2, m.s * k, m.s * k); g2.globalAlpha = 1; }
+    }
     // Rumms
     if (hit && u < 0.62) {
       const k = (u - 0.22) / 0.4, R = S2 * (0.5 + k * 0.6);
@@ -476,6 +531,7 @@ function over(m) {
   const won = (m.win === "team") === (S.role === "team");
   $("#oT").textContent = (won ? "🎉 Gewonnen!" : "😵 Verloren") + (m.win === "team" ? " · Crew" : " · Verräter");
   $("#oT").style.color = won ? "#6aff7a" : "var(--red)";
+  $("#ovOver").classList.remove("mole", "crew"); $("#ovOver").classList.add(m.win === "team" ? "crew" : "mole");
   $("#oWhy").textContent = m.why;
   const L = $("#oList"); L.innerHTML = "";
   for (const p of S.players) { const d = document.createElement("div"); d.style.textAlign = "center"; d.style.fontWeight = "800"; d.style.fontSize = "12px"; d.append(bustCanvas(p.av, 48, { ring: m.roles[p.id] === "mole" ? "#ff4a3d" : "#5aa0ff", dead: m.stats && m.stats[p.id] && !m.stats[p.id].alive })); d.append(document.createElement("br")); d.append(document.createTextNode(p.name + (m.roles[p.id] === "mole" ? " 🔪" : ""))); L.append(d); }
@@ -560,6 +616,8 @@ export function sceneList(t) {
 }
 window.__sceneList = sceneList;
 window.__playKill = (k, v, me) => playKill(k, v, me); // Test
+window.__openTask = (id) => { const t = S.map && S.map.tasks.find(q => q.id === id); if (t) openTask(t); }; // Test
+window.__openCams = () => openCams(); // Test
 
 function draw(t) {
   const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
@@ -584,6 +642,8 @@ function draw(t) {
   if (S.sab?.k === "crit") for (const s of ["a", "b"]) { const f = M.def.crit[s]; ring(tx(f.x), ty(f.y), sc * 0.55 * pulse, "rgba(255,74,61,.95)"); g.fillText("🧯", tx(f.x), ty(f.y)); }
   for (const h of M.def.hatches) { const X = tx(h.x), Y = ty(h.y); g.fillStyle = "#2b3038"; g.fillRect(X - sc * 0.42, Y - sc * 0.3, sc * 0.84, sc * 0.6); g.strokeStyle = "#8a929e"; g.lineWidth = sc * 0.05; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(X + i * sc * 0.14, Y - sc * 0.26); g.lineTo(X + i * sc * 0.14, Y + sc * 0.26); g.stroke(); } }
   for (const h of M.def.hides || []) { g.font = `${sc * 0.4}px sans-serif`; g.globalAlpha = 0.55; g.fillText("🙈", tx(h.x), ty(h.y) - sc * 0.4); g.globalAlpha = 1; }
+  // Blutpfuetzen (unter allem anderen)
+  if (bloodOn(S.set)) for (const b of S.bodies) drawPool(g, b.id, tx(b.x), ty(b.y), sc, b.age);
   // Figuren + Fahrzeuge (nach y sortiert)
   const list = [];
   if (M.movers) for (const v of M.movers) {
@@ -647,13 +707,27 @@ function drawVehicle(v, tx, ty, sc) {
   }
   g.restore();
 }
+// Kunden (Menschenmenge): einfache, aber echte Leute mit Beinen, Armen, Haaren
+const SHIRTS = ["#3a5a8a", "#8a3a3a", "#3a7a4a", "#6a4a8a", "#c98a2a", "#2b2e33", "#d9d6cf", "#2d8adf"], PANTS = ["#2b3445", "#3a3d42", "#5a4a3a", "#1d2433"], HAIR = ["#2a1a10", "#6b4a2e", "#d9b46a", "#1a1a1a", "#8a8f96", "#a8452b"], SKIN = ["#f1c9a5", "#e0ac84", "#c58c5e", "#8d5a3a"];
 function drawPerson(X, Y, sc, i, t) {
-  const cols = ["#3a5a8a", "#8a3a3a", "#3a7a4a", "#6a4a8a"];
-  g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(X, Y, sc * 0.32, sc * 0.12, 0, 0, 7); g.fill();
-  const bob = Math.abs(Math.sin(t * 7 + i)) * sc * 0.06;
-  g.fillStyle = cols[i % 4]; g.beginPath(); g.ellipse(X, Y - sc * 0.75 - bob, sc * 0.26, sc * 0.55, 0, 0, 7); g.fill();
-  g.fillStyle = "#e9c2a0"; g.beginPath(); g.arc(X, Y - sc * 1.45 - bob, sc * 0.2, 0, 7); g.fill();
-  g.fillStyle = "rgba(255,255,255,.75)"; g.font = `800 ${sc * 0.26}px Nunito, Arial`; g.textAlign = "center"; g.fillText("Kunde", X, Y - sc * 1.8);
+  const ph = t * 7 + i * 1.7, sw = Math.sin(ph), bob = Math.abs(Math.cos(ph)) * sc * 0.05, k = (n, a) => a[(i * n + 3) % a.length];
+  g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(X, Y, sc * 0.34, sc * 0.12, 0, 0, 7); g.fill();
+  g.lineCap = "round";
+  // Beine
+  g.strokeStyle = k(3, PANTS); g.lineWidth = sc * 0.16;
+  g.beginPath(); g.moveTo(X - sc * 0.08, Y - sc * 0.62 - bob); g.lineTo(X - sc * 0.08 + sw * sc * 0.16, Y - sc * 0.04); g.stroke();
+  g.beginPath(); g.moveTo(X + sc * 0.08, Y - sc * 0.62 - bob); g.lineTo(X + sc * 0.08 - sw * sc * 0.16, Y - sc * 0.04); g.stroke();
+  // Arme
+  const shirt = k(5, SHIRTS);
+  g.strokeStyle = shirt; g.lineWidth = sc * 0.12;
+  g.beginPath(); g.moveTo(X - sc * 0.2, Y - sc * 1.15 - bob); g.lineTo(X - sc * 0.26 - sw * sc * 0.12, Y - sc * 0.72 - bob); g.stroke();
+  g.beginPath(); g.moveTo(X + sc * 0.2, Y - sc * 1.15 - bob); g.lineTo(X + sc * 0.26 + sw * sc * 0.12, Y - sc * 0.72 - bob); g.stroke();
+  // Oberkoerper
+  g.fillStyle = shirt; g.beginPath(); g.roundRect ? g.roundRect(X - sc * 0.22, Y - sc * 1.24 - bob, sc * 0.44, sc * 0.66, sc * 0.12) : g.rect(X - sc * 0.22, Y - sc * 1.24 - bob, sc * 0.44, sc * 0.66); g.fill();
+  // Kopf + Haare
+  g.fillStyle = k(7, SKIN); g.beginPath(); g.arc(X, Y - sc * 1.45 - bob, sc * 0.19, 0, 7); g.fill();
+  g.fillStyle = k(2, HAIR); g.beginPath(); g.arc(X, Y - sc * 1.5 - bob, sc * 0.19, Math.PI * 1.05, Math.PI * 1.95); g.fill();
+  g.fillStyle = "rgba(255,255,255,.7)"; g.font = `800 ${sc * 0.24}px Nunito, Arial`; g.textAlign = "center"; g.fillText("Kunde", X, Y - sc * 1.82 - bob);
 }
 // Facecam: Gesicht ueber den Kopf des Avatars
 function faceImg(src) { const im = new Image(); im.src = src; return im; }
@@ -666,7 +740,7 @@ function drawFace(it, X, Y, sc) {
   g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = Math.max(1, sc * 0.03); g.beginPath(); g.ellipse(hx, hy, r, r * 1.22, 0, 0, 7); g.stroke();
 }
 
-loadAvatars("sprites/"); loadMapAssets("assets/");
+loadAvatars("sprites/"); loadMapAssets("assets/"); loadBlood("assets/ui/");
 placeStick();
 if (qs.has("bot")) setInterval(() => { if (S.scr === "game") { jx = Math.cos(performance.now() / 1700 + (+SLOT || 0)); jy = Math.sin(performance.now() / 2300 + (+SLOT || 0)); } }, 200);
 export { S, link };

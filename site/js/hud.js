@@ -1,4 +1,4 @@
-import { ITEMS, ROULETTE } from "./items.js";
+import { ITEMS, ROULETTE, itemImg } from "./items.js";
 import { FAMILY } from "./family.js";
 
 const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
@@ -101,12 +101,14 @@ export class HUD {
     g.shadowBlur = 0;
     rrect(g, bx + 5 * u, by + 5 * u, bs - 10 * u, bs - 10 * u, 18 * u);
     g.lineWidth = 3 * u; g.strokeStyle = r.item ? "rgba(255,210,58,0.9)" : "rgba(255,255,255,0.18)"; g.stroke();
-    let icon = null;
-    if (r.roulette > 0) icon = ITEMS[ROULETTE[Math.floor(race.time * 14) % ROULETTE.length]].icon;
-    else if (r.item) icon = ITEMS[r.item].icon;
+    let icon = null, ik = null;
+    if (r.roulette > 0) { ik = ROULETTE[Math.floor(race.time * 14) % ROULETTE.length]; icon = ITEMS[ik].icon; }
+    else if (r.item) { ik = r.item; icon = ITEMS[r.item].icon; }
     if (icon) {
       g.globalAlpha = r.lockItem > 0 ? 0.5 : 1;
-      txt(g, icon, bx + bs / 2, by + bs / 2 + 3 * u, 58 * u, "#fff", "center", EMOJI);
+      const im = itemImg(ik);
+      if (im) { const s = bs * 0.74, k = Math.min(s / im.naturalWidth, s / im.naturalHeight); g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 8 * u; g.shadowOffsetY = 3 * u; g.drawImage(im, bx + bs / 2 - im.naturalWidth * k / 2, by + bs / 2 - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); g.shadowBlur = 0; g.shadowOffsetY = 0; }
+      else txt(g, icon, bx + bs / 2, by + bs / 2 + 3 * u, 58 * u, "#fff", "center", EMOJI);
       g.globalAlpha = 1;
       if (r.item === "kurze" && r.itemCount > 1 && r.roulette <= 0) txt(g, "×" + r.itemCount, bx + bs - 8 * u, by + bs - 12 * u, 24 * u, "#ffd23a", "right");
     }

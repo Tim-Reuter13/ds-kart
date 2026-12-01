@@ -16,6 +16,12 @@ export const ITEMS = {
 };
 if (FAMILY) for (const k in FAMILY_ITEMS) Object.assign(ITEMS[k], FAMILY_ITEMS[k]);
 export const ROULETTE = Object.keys(ITEMS).filter(k => k !== "pack");
+const KID_IMG = new Set(["vape", "kippe", "pack", "energy", "kurze", "jaegi", "kasten"]);
+export const itemImgPath = (k) => k === "roulette" ? "img/items/box.webp" : `img/items/${FAMILY && KID_IMG.has(k) ? "kid_" : ""}${k}.webp`;
+const IMG = {};
+// geladenes Bild (oder null, solange es laedt / fehlt)
+export function itemImg(k) { if (!k) return null; let im = IMG[k]; if (!im) { im = IMG[k] = new Image(); im.src = itemImgPath(k); } return im.complete && im.naturalWidth ? im : null; }
+for (const k of Object.keys(ITEMS)) itemImg(k);
 
 // Gewichte: vorne (t=0) .. Mitte (t=0.5) .. ganz hinten (t=1). Hinten gibt es die starken Sachen.
 const W_FRONT = { kippe: 32, jaegi: 26, kasten: 26, vape: 3, energy: 10, kurze: 3, doener: 0, blitzer: 0, amt: 0 };

@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { avatarImg } from "./chars.js";
 import { WALL, GLASS, loadMapAssets } from "./maps.js";
+import { bloodOn, poolCanvas } from "./blood.js";
 
 const EYE = 1.62, WALL_H = 2.9;
 let R = null; // Zustand
@@ -152,6 +153,15 @@ export function frame(dt, t) {
     s.mesh.visible = true;
   }
   for (const [k, s] of R.sprites) if (!seen.has(k)) s.mesh.visible = false;
+  // Blutpfuetzen unter Leichen
+  R.pools ||= new Map();
+  const gore = bloodOn(S.set), pseen = new Set();
+  if (gore) for (const b of S.bodies) {
+    let m = R.pools.get(b.id);
+    if (!m) { const tex = new THREE.CanvasTexture(poolCanvas(b.id)); tex.colorSpace = THREE.SRGBColorSpace; m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.65), new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; R.scene.add(m); R.pools.set(b.id, m); }
+    const k = Math.min(1, 0.25 + (b.age || 0) / 3); m.scale.set(k, k, 1); m.position.set(b.x, 0.02, b.y + 0.1); m.visible = true; pseen.add(b.id);
+  }
+  for (const [id, m] of R.pools) if (!pseen.has(id)) m.visible = false;
   // Fahrzeuge / Kunden als einfache Koerper
   const movers = S.map.movers || [];
   let mi = 0;

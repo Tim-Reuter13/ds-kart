@@ -366,6 +366,109 @@ function ribbonSculpture(ctx, x, z) {
   ctx.group.add(m);
 }
 
+
+// ---------------- Dorfleben: Plakate, Ortsschild, Bushaltestelle, Heuballen, Traktor
+// freie Stelle neben der Strecke (kein Haus, nicht auf der Fahrbahn)
+function spot(ctx, u, side, off) {
+  const tr = ctx.track;
+  for (let k = 0; k < 8; k++) {
+    const s = ((u + k * 0.004) % 1) * tr.L, p = tr.at(s, side * (tr.edge + off));
+    const ok = !ctx.inBuilding(p.x, p.z) && !ctx.inBuilding(p.x + 2, p.z) && !ctx.inBuilding(p.x - 2, p.z) && !ctx.inBuilding(p.x, p.z + 2) && !ctx.inBuilding(p.x, p.z - 2) && tr.nearestAll(p.x, p.z).dist > tr.half + 2.5;
+    if (ok) return { ...p, s };
+  }
+  return null;
+}
+function posterTex(file, title, sub, col) {
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 720; const g = cv.getContext("2d");
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const paint = (im) => {
+    const gr = g.createLinearGradient(0, 0, 0, 720); gr.addColorStop(0, col); gr.addColorStop(1, "#1d2433"); g.fillStyle = gr; g.fillRect(0, 0, 512, 720);
+    if (im) { const sc = Math.max(512 / im.width, 720 / im.height); g.drawImage(im, (512 - im.width * sc) / 2, (720 - im.height * sc) / 2, im.width * sc, im.height * sc); }
+    const tg = g.createLinearGradient(0, 0, 0, 260); tg.addColorStop(0, "rgba(0,0,0,.55)"); tg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = tg; g.fillRect(0, 0, 512, 260);
+    g.textAlign = "center"; g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 8;
+    let fs = 92; g.font = `900 ${fs}px Arial Black, Arial, sans-serif`; while (g.measureText(title).width > 470 && fs > 40) { fs -= 4; g.font = `900 ${fs}px Arial Black, Arial, sans-serif`; }
+    g.strokeText(title, 256, 40 + fs); g.fillText(title, 256, 40 + fs);
+    g.fillStyle = col; g.fillRect(0, 640, 512, 80); g.fillStyle = "#fff"; g.font = "bold 34px Arial, sans-serif"; g.fillText(sub, 256, 693);
+    t.needsUpdate = true;
+  };
+  paint(null);
+  const im = new Image(); im.onload = () => paint(im); im.src = file;
+  return t;
+}
+function posterStand(ctx, u, side, file, title, sub, col) {
+  const p = spot(ctx, u, side, 1.2); if (!p) return;
+  const g = new THREE.Group();
+  const leg = lam("#2b2e33");
+  g.add(box(0.12, 4.6, 0.12, leg, -1.6, 2.3, 0)); g.add(box(0.12, 4.6, 0.12, leg, 1.6, 2.3, 0));
+  g.add(box(3.5, 4.7, 0.16, lam("#e9e9e6"), 0, 2.85, -0.06));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.5), new THREE.MeshLambertMaterial({ map: posterTex(file, title, sub, col) }));
+  m.position.set(0, 2.85, 0.03); g.add(m);
+  g.position.set(p.x, ctx.heightAt(p.x, p.z), p.z);
+  faceTrack(ctx, g, p.x, p.z); g.rotation.y += Math.PI; // Vorderseite zur Strecke
+  ctx.group.add(g);
+}
+function ortsschild(ctx, u, side, name, sub) {
+  const p = spot(ctx, u, side, 0.4); if (!p) return;
+  const g = new THREE.Group();
+  g.add(box(0.1, 2.6, 0.1, lam("#9aa0a6"), -0.9, 1.3, 0)); g.add(box(0.1, 2.6, 0.1, lam("#9aa0a6"), 0.9, 1.3, 0));
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 300; const c = cv.getContext("2d");
+  c.fillStyle = "#111"; c.fillRect(0, 0, 512, 300); c.fillStyle = "#f6cf1f"; c.fillRect(14, 14, 484, 272);
+  c.fillStyle = "#111"; c.textAlign = "center"; let fs = 78; c.font = `bold ${fs}px Arial, sans-serif`; while (c.measureText(name).width > 450) { fs -= 4; c.font = `bold ${fs}px Arial, sans-serif`; }
+  c.fillText(name, 256, 150); c.font = "bold 34px Arial, sans-serif"; c.fillText(sub, 256, 230);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.35), new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }));
+  m.position.y = 2.25; g.add(m);
+  g.position.set(p.x, ctx.heightAt(p.x, p.z), p.z);
+  faceTrack(ctx, g, p.x, p.z); g.rotation.y += Math.PI; // Vorderseite zur Strecke
+  ctx.group.add(g);
+}
+function busStop(ctx, u, side, name) {
+  const p = spot(ctx, u, side, 1.6); if (!p) return;
+  const g = new THREE.Group(), frame = lam("#3a3d42"), glassM = new THREE.MeshLambertMaterial({ color: "#bcd3e0", transparent: true, opacity: 0.35 });
+  g.add(box(4, 0.15, 1.8, lam("#7a7f86"), 0, 2.6, 0));
+  for (const x of [-1.9, 1.9]) { g.add(box(0.1, 2.6, 0.1, frame, x, 1.3, -0.8)); g.add(box(0.1, 2.6, 0.1, frame, x, 1.3, 0.8)); g.add(box(0.05, 2.2, 1.6, glassM, x, 1.4, 0)); }
+  g.add(box(3.9, 2.2, 0.05, glassM, 0, 1.4, -0.85));
+  g.add(box(3, 0.1, 0.5, lam("#6b4a2e"), 0, 0.5, -0.5));
+  const pole = box(0.09, 3.2, 0.09, frame, 2.6, 1.6, 0.6); g.add(pole);
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 256; const c = cv.getContext("2d");
+  c.fillStyle = "#f6cf1f"; c.beginPath(); c.arc(128, 128, 124, 0, 7); c.fill(); c.strokeStyle = "#2a8a3a"; c.lineWidth = 14; c.stroke(); c.fillStyle = "#2a8a3a"; c.font = "bold 170px Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("H", 128, 136);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const hs = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); hs.position.set(2.6, 3.0, 0.66); g.add(hs);
+  const nb = signBoard(name, "#ffffff", "#1d2433", 1.6, 0.32); nb.position.set(2.6, 2.4, 0.66); g.add(nb);
+  g.position.set(p.x, ctx.heightAt(p.x, p.z), p.z);
+  faceTrack(ctx, g, p.x, p.z); g.rotation.y += Math.PI; // Vorderseite zur Strecke
+  ctx.group.add(g);
+}
+function hayBales(ctx, u, side, n = 5) {
+  const p = spot(ctx, u, side, 6); if (!p) return;
+  const g = new THREE.Group(), straw = lam("#d8b65a"), wrap = lam("#eeeeea");
+  for (let i = 0; i < n; i++) { const b = cyl(0.8, 0.8, 1.2, i % 3 === 2 ? wrap : straw, 16); b.rotation.z = Math.PI / 2; b.position.set((i % 3) * 1.4 - 1.4, 0.8 + (i >= 3 ? 1.5 : 0), (i >= 3 ? 0 : 0)); if (i >= 3) b.position.x += 0.7; g.add(b); }
+  g.position.set(p.x, ctx.heightAt(p.x, p.z), p.z);
+  faceTrack(ctx, g, p.x, p.z);
+  ctx.group.add(g);
+}
+function tractor(ctx, u, side) {
+  const p = spot(ctx, u, side, 7); if (!p) return;
+  const g = new THREE.Group(), body = lam("#2f7a32"), dark = lam("#1a1c20"), rim = lam("#f2d23a");
+  g.add(box(2.6, 1.1, 1.3, body, 0.3, 1.3, 0));
+  g.add(box(1.3, 1.5, 1.4, body, -0.7, 2.4, 0)); g.add(box(1.25, 1.1, 1.42, new THREE.MeshLambertMaterial({ color: "#2a3a48", transparent: true, opacity: 0.6 }), -0.7, 2.5, 0));
+  g.add(box(1.5, 0.08, 1.6, body, -0.7, 3.2, 0));
+  const ex = cyl(0.07, 0.07, 1.2, dark, 6); ex.position.set(1.0, 2.4, 0.4); g.add(ex);
+  for (const [x, r, w] of [[-0.9, 0.95, 0.5], [1.2, 0.55, 0.35]]) for (const z of [-0.85, 0.85]) { const wh = cyl(r, r, w, dark, 16); wh.rotation.x = Math.PI / 2; wh.position.set(x, r, z); g.add(wh); const rr = cyl(r * 0.5, r * 0.5, w + 0.02, rim, 12); rr.rotation.x = Math.PI / 2; rr.position.set(x, r, z); g.add(rr); }
+  g.position.set(p.x, ctx.heightAt(p.x, p.z), p.z);
+  faceTrack(ctx, g, p.x, p.z); g.rotation.y += Math.PI / 2;
+  ctx.group.add(g);
+}
+const POSTERS = {
+  dorffest: ["img/posters/dorffest.jpg", "DORFFEST", "Sa + So · Festzelt am Rathaus", "#b8322a"],
+  feuerwehr: ["img/posters/feuerwehr.jpg", "TAG DER OFFENEN TÜR", "Freiwillige Feuerwehr", "#c4302b"],
+  fasnet: ["img/posters/fasnet.jpg", "NARRENSPRUNG", "Fasnet · Umzug ab 14 Uhr", "#6a3a8a"],
+  flohmarkt: ["img/posters/flohmarkt.jpg", "FLOHMARKT", "Mühlbachhalle · ab 8 Uhr", "#2b6a8a"],
+  baggersee: ["img/posters/baggersee.jpg", "BADESAISON", "Baggersee · Eintritt frei", "#1f7aa8"],
+  kart: ["img/posters/kart.jpg", "DS-KART GP", "Danke Sonja! · Heute live", "#d9a21f"],
+};
+function poster(ctx, u, side, k) { const P = POSTERS[k]; posterStand(ctx, u, side, P[0], P[1], P[2], P[3]); }
+
 function polyCentroid(p) { let x = 0, z = 0; for (const q of p) { x += q[0]; z += q[1]; } return [x / p.length, z / p.length]; }
 function polyAreaAbs(p) { let a = 0; for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length; a += p[i][0] * p[j][1] - p[j][0] * p[i][1]; } return Math.abs(a / 2); }
 
@@ -421,6 +524,12 @@ export const TRACKS = [
       const bk = poi(ctx, "Bäckerei Keck");
       if (bk) { const q = ctx.track.nearestAll(bk.x, bk.z); const p = ctx.track.at(q.s, (q.d > 0 ? 1 : -1) * (ctx.track.edge + 1.5)); pretzel(ctx, p.x, p.z); }
       for (const s of waterCrossings(ctx)) bridge(ctx, s);
+      // Dorfleben
+      if (rh) { const q = ctx.track.nearestAll(rh.x, rh.z), sd = q.d > 0 ? 1 : -1, pm = ctx.track.at(q.s + 22, sd * (ctx.track.edge + 5)); if (!ctx.inBuilding(pm.x, pm.z)) maibaum(ctx, pm.x, pm.z); }
+      ortsschild(ctx, 0.035, 1, "Schemmerhofen", "Landkreis Biberach");
+      busStop(ctx, 0.27, -1, "Schemmerhofen Rathaus");
+      poster(ctx, 0.12, -1, "dorffest"); poster(ctx, 0.33, 1, "feuerwehr"); poster(ctx, 0.55, -1, "flohmarkt"); poster(ctx, 0.74, 1, "fasnet"); poster(ctx, 0.9, -1, "kart");
+      hayBales(ctx, 0.46, -1); hayBales(ctx, 0.62, 1, 6); tractor(ctx, 0.5, 1);
     },
   },
   {
@@ -486,6 +595,9 @@ export const TRACKS = [
       const mb = poi(ctx, "Mercedes-Benz Autohaus Biberach");
       if (mb) { for (let i = 0; i < 4; i++) sedanProp(ctx, mb.x - 10 + i * 5, mb.z - 14, 0.4, ["#111", "#cfd3d8", "#16171a", "#7a8088"][i]); }
       roundaboutIsland(ctx);
+      ortsschild(ctx, 0.03, 1, "Biberach a. d. Riß", "Große Kreisstadt");
+      poster(ctx, 0.2, -1, "kart"); poster(ctx, 0.48, 1, "dorffest"); poster(ctx, 0.78, -1, "flohmarkt");
+      busStop(ctx, 0.62, 1, "Waldseer Straße");
     },
   },
   {
@@ -526,6 +638,9 @@ export const TRACKS = [
       const fl = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.4, 8), new THREE.MeshBasicMaterial({ color: "#ff9a2a" })); fl.position.y = 0.8; fire.add(fl);
       fire.position.set(p.x, ctx.heightAt(p.x, p.z), p.z); ctx.group.add(fire);
       ctx.anim.push((dt, t) => { fl.scale.y = 1 + Math.sin(t * 13) * 0.2; fl.material.color.setHSL(0.07 + Math.sin(t * 7) * 0.02, 1, 0.55); });
+      ortsschild(ctx, 0.03, 1, "Alberweiler", "Gemeinde Schemmerhofen");
+      poster(ctx, 0.25, 1, "baggersee"); poster(ctx, 0.6, -1, "kart");
+      hayBales(ctx, 0.4, -1, 6); hayBales(ctx, 0.82, 1); tractor(ctx, 0.7, -1);
     },
   },
 ];

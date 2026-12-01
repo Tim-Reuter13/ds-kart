@@ -223,12 +223,13 @@ function renderLobby() {
 }
 
 // ---------------- Strecken-Auswahl
+const TRACK_IMG = { schemmerhofen: "schemmerhofen", mcd: "maecces", baggersee: "baggersee" };
 function renderSetup() {
   const f = state.focus;
   $("#trackCards").innerHTML = TRACKS.map((t, i) => `<div class="card ${state.track === i ? "sel" : ""} ${f.row === 0 && f.col === i ? "focus" : ""}" data-t="${i}">
-    <div class="stripe" style="background:${t.color}"></div><div class="t">${t.name}</div><div class="s">${t.sub}</div></div>`).join("")
+    <div class="prev" style="background-image:url(img/tracks/${TRACK_IMG[t.id] || t.id}.jpg)"></div><div class="stripe" style="background:${t.color}"></div><div class="t">${t.name}</div><div class="s">${t.sub}</div></div>`).join("")
     + `<div class="card ${state.track === TRACKS.length ? "sel" : ""} ${f.row === 0 && f.col === TRACKS.length ? "focus" : ""}" data-t="${TRACKS.length}">
-    <div class="stripe" style="background:linear-gradient(90deg,#ffd23a,#e8412f,#39d4ff)"></div><div class="t">🏆 Grand Prix</div><div class="s">Alle ${TRACKS.length} Strecken hintereinander · Punkte · Siegerehrung</div></div>`;
+    <div class="prev" style="background-image:url(img/tracks/gp.jpg)"></div><div class="stripe" style="background:linear-gradient(90deg,#ffd23a,#e8412f,#39d4ff)"></div><div class="t">🏆 Grand Prix</div><div class="s">Alle ${TRACKS.length} Strecken hintereinander · Punkte · Siegerehrung</div></div>`;
   const cls = Object.entries(CLASSES);
   $("#clsBtns").innerHTML = cls.map(([k, c], i) => `<button class="btn ${state.cls === k ? "sel" : ""} ${f.row === 1 && f.col === i ? "focus" : ""}" data-c="${k}">${c.name} <span style="font-size:14px">(${c.sub})</span></button>`).join("");
   $("#lapBtns").innerHTML = [2, 3, 5].map((n, i) => `<button class="btn ${state.laps === n ? "sel" : ""} ${f.row === 2 && f.col === i ? "focus" : ""}" data-l="${n}">${n}</button>`).join("");
@@ -542,6 +543,7 @@ if (MODE === "join") {
   if (myName && code) connect(); else askName();
 }
 
+window.__show = (id) => { show(id); if (id === "setup") renderSetup(); }; // Test
 // Test-Hook: ?test=track,players  (z.B. ?test=0,1)
 const qs = new URLSearchParams(location.search);
 if (qs.has("test")) {

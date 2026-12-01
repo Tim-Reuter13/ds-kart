@@ -422,7 +422,7 @@ function onMsg(m, link){
   else if (m.t === "mode") show(m.m === "race" ? "race" : m.m === "pick" ? "pick" : "menu");
   else if (m.t === "lobby") renderPick(m);
   else if (m.t === "hud") {
-    $("#pl").textContent = m.place + "."; $("#itemIc").textContent = m.item || "";
+    $("#pl").textContent = m.place + "."; { const ic = $("#itemIc"), key = m.ii || m.item || ""; if (ic.dataset.k !== key) { ic.dataset.k = key; ic.innerHTML = ""; if (m.ii) { const im = new Image(); im.src = m.ii; im.style.cssText = "width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))"; im.onerror = () => { ic.textContent = m.item || ""; }; ic.append(im); } else ic.textContent = m.item || ""; } }
     $("#lap").textContent = "Runde " + Math.min(m.lap, m.laps) + "/" + m.laps;
     $("#pf").textContent = "🍾 " + (m.pfand * 0.25).toFixed(2).replace(".", ",") + " €";
   }

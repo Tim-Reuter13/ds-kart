@@ -49,6 +49,7 @@ function renderLobby() {
     opt("vote", [20, 30, 60], { label: "Abstimmen", f: v => v + " s" }) +
     opt("vision", [0.75, 1, 1.25], { label: "Sicht", f: v => v < 1 ? "klein" : v > 1 ? "weit" : "normal" }) +
     opt("confirm", [true, false], { label: "Rolle beim Rauswurf zeigen", f: v => v ? "ja" : "nein" }) +
+    opt("blood", [true, false], { label: "🩸 Blut", f: yn }) +
     opt("mode3d", [false, true], { label: "🧪 3D-Ego-Sicht mit Taschenlampe", f: yn, exp: true }) +
     opt("facecam", [false, true], { label: "🧪 Facecam aufs Gesicht", f: yn, exp: true }) +
     opt("voice", [false, true], { label: "🧪 Sprachchat nach Nähe", f: yn, exp: true });

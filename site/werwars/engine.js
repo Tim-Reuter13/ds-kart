@@ -4,7 +4,7 @@ import { MAPS, buildMap, lineOfSight, nearestFree, updateMovers } from "./maps.j
 import { AVATARS } from "./chars.js";
 
 export const RANGE = { kill: 1.7, report: 2.6, use: 2.0, bell: 2.2, hatch: 1.6, hide: 1.8, cams: 2.0 };
-export const SET_DEF = { map: 0, moles: 0, tasks: 5, cd: 30, talk: 45, vote: 30, vision: 1, confirm: true, mode3d: false, facecam: false, voice: false };
+export const SET_DEF = { map: 0, moles: 0, tasks: 5, cd: 30, talk: 45, vote: 30, vision: 1, confirm: true, blood: true, mode3d: false, facecam: false, voice: false };
 export const INTRO = 9; // s: Countdown (3) + Rolle (4.5) + "Los!" (1.5)
 
 export function createEngine({ net, test = false, ui = {}, storeKey = "werwars_set", game = "werwars" }) {
@@ -186,7 +186,7 @@ export function createEngine({ net, test = false, ui = {}, storeKey = "werwars_s
   function startMsg(p) {
     const mates = p.role === "mole" ? players().filter(q => q.role === "mole" && q !== p).map(q => q.id) : [];
     return { t: "start", map: G.map.id, role: p.role, mates, tasks: p.tasks, done: [...p.done], players: pubPlayers(), me: p.id, x: p.x, y: p.y, alive: p.alive,
-      set: { cd: SET.cd, vision: SET.vision, mode3d: SET.mode3d, facecam: SET.facecam, voice: SET.voice }, intro: G.phase === "intro" ? G.introT : 0, gt: G.t };
+      set: { cd: SET.cd, vision: SET.vision, blood: SET.blood, mode3d: SET.mode3d, facecam: SET.facecam, voice: SET.voice }, intro: G.phase === "intro" ? G.introT : 0, gt: G.t };
   }
   function ventMsg(p) {
     const H = G.map.def.hatches, h = H[p.vent];
@@ -328,8 +328,8 @@ export function createEngine({ net, test = false, ui = {}, storeKey = "werwars_s
       if (p.cams) {
         const cams = G.map.def.cams.list, cv = [];
         cams.forEach((c, ci) => {
-          for (const q of ps) if (q.alive && q.vent < 0 && q.hide < 0 && Math.hypot(q.x - c.x, q.y - c.y) < 7 && lineOfSight(G.map, c.x, c.y, q.x, q.y - 0.4)) cv.push([ci, q.id, +q.x.toFixed(2), +q.y.toFixed(2), q.f, q.mv]);
-          for (const b of G.bodies) if (Math.hypot(b.x - c.x, b.y - c.y) < 7 && lineOfSight(G.map, c.x, c.y, b.x, b.y)) cv.push([ci, b.id, +b.x.toFixed(2), +b.y.toFixed(2), 0, -1]);
+          for (const q of ps) if (q.alive && q.vent < 0 && q.hide < 0 && Math.hypot(q.x - c.x, q.y - c.y) < 7 && lineOfSight(G.map, c.x, c.y, q.x, q.y - 0.4)) cv.push([ci, 0, +q.x.toFixed(2), +q.y.toFixed(2), q.f, q.mv]);
+          for (const b of G.bodies) if (Math.hypot(b.x - c.x, b.y - c.y) < 7 && lineOfSight(G.map, c.x, c.y, b.x, b.y)) cv.push([ci, 0, +b.x.toFixed(2), +b.y.toFixed(2), 0, -1]);
         });
         msg.cv = cv;
       }

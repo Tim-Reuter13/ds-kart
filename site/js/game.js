@@ -3,7 +3,7 @@ import { Track } from "./track.js";
 import { buildWorld } from "./world.js";
 import { makeCar, DRIVERS } from "./cars.js";
 import { Racer, CLASSES } from "./kart.js";
-import { Items, ITEMS } from "./items.js";
+import { Items, ITEMS , itemImgPath } from "./items.js";
 import { FX } from "./fx.js";
 import { initAI, driveAI } from "./ai.js";
 import { T } from "./tex.js";
@@ -272,7 +272,7 @@ export class Race {
     this.hudSend -= dt;
     if (this.hudSend <= 0) {
       this.hudSend = 0.25;
-      for (const h of this.humans) if (h.dev && h.dev.startsWith("ph")) this.net.send(h.dev, { t: "hud", item: h.roulette > 0 ? "🎲" : h.item ? ITEMS[h.item].icon : "", place: h.place, lap: h.lap, laps: this.laps, pfand: h.pfand, n: this.racers.length });
+      for (const h of this.humans) if (h.dev && h.dev.startsWith("ph")) this.net.send(h.dev, { t: "hud", item: h.roulette > 0 ? "🎲" : h.item ? ITEMS[h.item].icon : "", ii: h.roulette > 0 ? itemImgPath("roulette") : h.item ? itemImgPath(h.item) : "", place: h.place, lap: h.lap, laps: this.laps, pfand: h.pfand, n: this.racers.length });
     }
   }
 

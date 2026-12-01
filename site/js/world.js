@@ -5,8 +5,8 @@ import { T } from "./tex.js";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[(Math.random() * arr.length) | 0];
-const WALLS = ["#f4efe4", "#f1e6cf", "#f6eedb", "#efe0bd", "#f3dcc4", "#e9e4da", "#f2e9d6", "#ece2c8", "#f7f3ea", "#e8d7b4"];
-const ROOFS = ["#a8452b", "#9a3d26", "#b4532f", "#8f3a26", "#a24a30", "#7d3624", "#b65f3a", "#4c4e53", "#5a3a2e"];
+const WALLS = ["#f4efe4", "#f1e6cf", "#f6eedb", "#efe0bd", "#f3dcc4", "#e9e4da", "#f7f3ea", "#f2df9e", "#f0cdb0", "#dfe4e6", "#dde6cf", "#e6c98c", "#e9d3c9", "#cfd8dc", "#f5e6b8", "#8f9499", "#b08a62", "#efe8de"];
+const ROOFS = ["#a8452b", "#9a3d26", "#b4532f", "#8f3a26", "#7d3624", "#b65f3a", "#4c4e53", "#3d4045", "#5a3a2e", "#6b4433", "#45474c", "#8a4a35"];
 const BIZWALL = ["#e3e0d8", "#d2d0c9", "#c9cdd2", "#e6e2d6", "#bfc6cc"];
 const RENAME = { "McDonald's": "Mäcces", "Aldi Süd": "ALDI", "Rewe": "REWE", "Rathaus Schemmerhofen": "Rathaus" };
 const SIGNCOL = {
@@ -562,14 +562,15 @@ export function buildWorld(scene, track, data, extra, quality) {
 
   // ---------- Gebaeude
   const blds = [];
-  const geo = { plain: [], shut: [], office: [], bare: [], roof: [], flat: [], gable: [], chim: [] };
+  const geo = { plain: [], shut: [[], [], [], []], office: [], bare: [], roof: [], flat: [], gable: [], chim: [] };
   const bGrid = new Map();
-  const shutterCol = pick(["#3f6e3a", "#7a4a2a", "#3a5a7a"]);
+  const SHUTTERS = ["#3f6e3a", "#7a4a2a", "#4a6478", "#e8e4da"];
   const FAC = extra.facades || {};
   // Details (Gauben, Tueren, Vordaecher, Balkone, Sockel, Attika, Dachtechnik) - als gemergte Boxen
   const det = [], glass = [];
   const DB = (w, h, d, col, o = {}) => {
     const g = new THREE.BoxGeometry(w, h, d);
+    if (o.rx) g.rotateX(o.rx);
     if (o.rz) g.rotateZ(o.rz);
     if (o.l) g.translate(o.l[0], o.l[1], o.l[2]);
     if (o.ry) g.rotateY(o.ry);
@@ -577,6 +578,11 @@ export function buildWorld(scene, track, data, extra, quality) {
     g.deleteAttribute("uv");
     colorize(g, col); (o.glass ? glass : det).push(g);
   };
+  const DC = (r0, h, col, o = {}) => {
+    const g = new THREE.CylinderGeometry(r0, o.r1 ?? r0, h, o.seg || 12, 1, !!o.open);
+    g.translate(o.x || 0, o.y || 0, o.z || 0); g.deleteAttribute("uv"); colorize(g, col); det.push(g);
+  };
+  const CARS = ["#c9ced4", "#1d1f23", "#f2f2ef", "#8a1d1d", "#2b4a7a", "#5a5e64", "#7a8a6a", "#b9b2a4"];
   const tpx = [], tpz = [];
   for (let i = 0; i < track.n; i += 2) { tpx.push(track.px[i]); tpz.push(track.pz[i]); }
   const nearTP = (x, z) => { let bd = 1e18, bi = 0; for (let i = 0; i < tpx.length; i++) { const dx = tpx[i] - x, dz = tpz[i] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } } return { x: tpx[bi], z: tpz[bi], dist: Math.sqrt(bd) }; };
@@ -639,10 +645,60 @@ export function buildWorld(scene, track, data, extra, quality) {
         }
       }
     }
-    // Dachgauben
+    const far = (x, z, m) => nearTP(x, z).dist > track.half + m;
+    if (near && fr.length) {
+      const e = fr[0];
+      // Muelltonnen (schwarz/grau, blau, braun + gelber Sack) neben der Haustuer
+      if (Math.random() < 0.7) {
+        const t0 = doorT < 0.5 ? Math.min(0.92, doorT + 0.25) : Math.max(0.08, doorT - 0.25);
+        const [bx, bz] = onEdge(e, t0);
+        if (far(bx + e.nx, bz + e.nz, 1.5)) {
+          const cols = ["#3a3d42", "#2d5aa8", "#6b4a2e", "#3a3d42"].slice(0, 2 + ((Math.random() * 3) | 0));
+          cols.forEach((c, k) => { const ox = (k - (cols.length - 1) / 2) * 0.72, x = bx + e.nx * 0.75, z = bz + e.nz * 0.75, gy = H(x, z); DB(0.6, 1.0, 0.65, c, { x, z, y: gy + 0.5, ry: e.ry, l: [ox, 0, 0] }); DB(0.64, 0.06, 0.72, c, { x, z, y: gy + 1.02, ry: e.ry, l: [ox, 0, -0.02] }); });
+          if (Math.random() < 0.5) { const x = bx + e.nx * 0.6, z = bz + e.nz * 0.6; DB(0.5, 0.7, 0.4, "#f2d23a", { x, z, y: H(x, z) + 0.35, ry: e.ry, l: [cols.length * 0.4 + 0.2, 0, 0], rz: 0.15 }); }
+        }
+      }
+      // Auto in der Einfahrt
+      if (Math.random() < 0.38) {
+        const side = ex.filter(q => q !== e && q.L > 4.5 && Math.abs(q.face) < 0.6)[0];
+        const ed = side || e, t = side ? 0.5 : (doorT < 0.5 ? 0.82 : 0.18), [cx0, cz0] = onEdge(ed, t);
+        const x = cx0 + ed.nx * 2.6, z = cz0 + ed.nz * 2.6;
+        if (far(x, z, 3.2)) {
+          const gy = H(x, z), col = pick(CARS), o = { x, z, ry: ed.ry + Math.PI / 2 };
+          DB(4.3, 0.75, 1.8, col, { ...o, y: gy + 0.62 });
+          DB(2.3, 0.62, 1.62, col, { ...o, y: gy + 1.3, l: [-0.25, 0, 0] });
+          DB(2.2, 0.5, 1.66, "#22303c", { ...o, y: gy + 1.3, l: [-0.25, 0, 0], glass: true });
+          for (const [wx, wz] of [[1.35, 0.85], [-1.35, 0.85], [1.35, -0.85], [-1.35, -0.85]]) DB(0.66, 0.66, 0.24, "#141518", { ...o, y: gy + 0.33, l: [wx, 0, wz] });
+          DB(0.06, 0.18, 1.5, "#f4f1e0", { ...o, y: gy + 0.75, l: [2.16, 0, 0] });
+        }
+      }
+      // Holzstapel an der Hauswand
+      if (Math.random() < 0.3) {
+        const ed = ex.find(q => q !== e && q.L > 3.5);
+        if (ed) { const [x0, z0] = onEdge(ed, rnd(0.25, 0.75)), x = x0 + ed.nx * 0.45, z = z0 + ed.nz * 0.45, gy = H(x, z); DB(Math.min(3.2, ed.L * 0.6), 1.5, 0.7, "#8a6440", { x, z, y: gy + 0.75, ry: ed.ry }); DB(Math.min(3.2, ed.L * 0.6) + 0.3, 0.08, 0.95, "#4c4e53", { x, z, y: gy + 1.6, ry: ed.ry }); }
+      }
+      // Trampolin hinterm Haus
+      if (Math.random() < 0.13) {
+        const back = ex.slice().sort((p, q) => p.face - q.face)[0];
+        if (back) { const x = back.mx + back.nx * 4.2, z = back.mz + back.nz * 4.2; if (far(x, z, 5)) { const gy = H(x, z); for (const a of [0, 2.1, 4.2]) DB(0.08, 0.9, 0.08, "#3a3d42", { x: x + Math.cos(a) * 1.6, z: z + Math.sin(a) * 1.6, y: gy + 0.45 }); DC(1.7, 0.14, "#2d6cdf", { x, z, y: gy + 0.9, seg: 16 }); DC(1.45, 0.16, "#141518", { x, z, y: gy + 0.92, seg: 16 }); DC(1.7, 1.6, "#2a2d33", { x, z, y: gy + 1.75, seg: 16, open: true }); } }
+      }
+      // Satellitenschuessel
+      if (Math.random() < 0.25 && r.top - H(r.cx, r.cz) > 4.5) { const ed = ex[(Math.random() * ex.length) | 0]; const [x0, z0] = onEdge(ed, 0.85), gy = H(x0, z0); DC(0.42, 0.08, "#e9e9e6", { x: x0 + ed.nx * 0.35, z: z0 + ed.nz * 0.35, y: gy + 4.1, seg: 10 }); }
+    }
+    // Solaranlage auf der Dachschraege (in Oberschwaben auf fast jedem zweiten Dach)
     const R = r.ri;
+    let pvSide = 0;
+    if (R && R.rh > 1.6 && R.u1 - R.u0 > 6 && Math.random() < 0.48) {
+      pvSide = Math.random() < 0.5 ? 1 : -1;
+      const pitch = Math.atan2(R.rh, R.half), w = (R.u1 - R.u0) * rnd(0.45, 0.7), dep = R.half * 0.62 / Math.cos(pitch), u = (R.u0 + R.u1) / 2 + rnd(-0.1, 0.1) * (R.u1 - R.u0);
+      const vF = R.vm + pvSide * R.half * 0.5, y = R.y1 + R.rh * 0.5 + 0.18;
+      const o = { x: u * R.ux + vF * R.vx, z: u * R.uz + vF * R.vz, ry: Math.atan2(pvSide * R.vx, pvSide * R.vz), rx: pitch };
+      DB(w, 0.08, dep, "#1b2740", { ...o, y });
+      for (let k = 1; k < 4; k++) DB(w, 0.1, 0.04, "#8d96a3", { ...o, y, l: [0, 0, -dep / 2 + dep * k / 4] });
+    }
+    // Dachgauben
     if (R && R.rh > 2.8 && R.u1 - R.u0 > 8 && Math.random() < 0.55) {
-      const n = R.u1 - R.u0 > 13 ? 2 : 1, sides = Math.random() < 0.5 ? [1] : [1, -1];
+      const n = R.u1 - R.u0 > 13 ? 2 : 1, sides = pvSide ? [-pvSide] : Math.random() < 0.5 ? [1] : [1, -1];
       const dd = Math.min(2.2, R.half * 0.5), hd = 1.45;
       for (const sd of sides) for (let k = 0; k < n; k++) {
         const u = R.u0 + (R.u1 - R.u0) * (k + 1) / (n + 1), vF = R.vm + sd * R.half * 0.55;
@@ -709,7 +765,7 @@ export function buildWorld(scene, track, data, extra, quality) {
       for (let i = 0; i < pa.count; i++) if (pa.getY(i) < r.base) ca.setXYZ(i, ca.getX(i) * 0.58, ca.getY(i) * 0.58, ca.getZ(i) * 0.6); }
     if (r.gables) colorize(r.gables, wc);
     if (r.chimney) colorize(r.chimney, "#8a5a44");
-    (special?.bare ? geo.bare : r.big ? geo.office : Math.random() < 0.35 ? geo.shut : geo.plain).push(r.walls);
+    (special?.bare ? geo.bare : r.big ? geo.office : Math.random() < 0.45 ? geo.shut[(Math.random() * 4) | 0] : geo.plain).push(r.walls);
     (r.pitched ? geo.roof : geo.flat).push(r.roof);
     const tp = nearTP(r.cx, r.cz);
     if (tp.dist < detDist && !b.gable && b.n !== "shelter") {
@@ -725,7 +781,7 @@ export function buildWorld(scene, track, data, extra, quality) {
   }
   const wallMat = (map, kind) => new THREE.MeshStandardMaterial({ vertexColors: true, map, roughnessMap: roughTex(kind), roughness: 1, metalness: 0, envMapIntensity: 1.1 });
   addMerged(geo.plain, wallMat(facadeTex(null), "house"), { cast: true });
-  addMerged(geo.shut, wallMat(facadeTex(shutterCol), "house"), { cast: true });
+  geo.shut.forEach((list, i) => addMerged(list, wallMat(facadeTex(SHUTTERS[i]), "house"), { cast: true }));
   addMerged(geo.office, wallMat(officeTex(), "office"), { cast: true });
   addMerged(geo.bare, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 }), { cast: true });
   addMerged(geo.gable, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { cast: true });
@@ -838,8 +894,9 @@ export function buildWorld(scene, track, data, extra, quality) {
   (extra.trees || []).forEach(t => trees.push(t));
   if (trees.length) {
     const trunkG = new THREE.CylinderGeometry(0.22, 0.34, 3, 7); trunkG.translate(0, 1.5, 0);
-    const blob = new THREE.IcosahedronGeometry(1, 1);
-    const crownG = mergeGeometries([blob.clone().scale(2.3, 2.0, 2.3).translate(0, 4.6, 0), blob.clone().scale(1.6, 1.5, 1.6).translate(1.3, 3.9, 0.4), blob.clone().scale(1.5, 1.4, 1.5).translate(-1.1, 4.0, -0.6), blob.clone().scale(1.4, 1.3, 1.4).translate(0.2, 5.9, -0.2)]);
+    const blob = new THREE.IcosahedronGeometry(1, 2);
+    { const pa = blob.attributes.position; for (let i = 0; i < pa.count; i++) { const k = 1 + (Math.sin(pa.getX(i) * 7.1) * Math.cos(pa.getZ(i) * 6.3) + Math.sin(pa.getY(i) * 9.7)) * 0.07; pa.setXYZ(i, pa.getX(i) * k, pa.getY(i) * k, pa.getZ(i) * k); } }
+    const crownG = mergeGeometries([blob.clone().scale(2.3, 2.0, 2.3).translate(0, 4.6, 0), blob.clone().scale(1.6, 1.5, 1.6).translate(1.4, 3.9, 0.5), blob.clone().scale(1.5, 1.4, 1.5).translate(-1.2, 4.0, -0.6), blob.clone().scale(1.45, 1.3, 1.45).translate(0.2, 6.0, -0.2), blob.clone().scale(1.3, 1.2, 1.3).translate(-0.4, 4.4, 1.5), blob.clone().scale(1.2, 1.1, 1.2).translate(0.9, 5.3, -1.3)]);
     const conG = mergeGeometries([new THREE.ConeGeometry(2.4, 4.5, 8).translate(0, 4.2, 0), new THREE.ConeGeometry(1.9, 3.8, 8).translate(0, 6.3, 0), new THREE.ConeGeometry(1.3, 3, 8).translate(0, 8.2, 0)]);
     const dec = trees.filter(t => !t[2]), con = trees.filter(t => t[2]);
     const trunks = new THREE.InstancedMesh(trunkG, std("#6b4a2f"), trees.length);
@@ -851,7 +908,7 @@ export function buildWorld(scene, track, data, extra, quality) {
       E.set(0, Math.random() * 6, 0); Q.setFromEuler(E); S3.set(s, s * rnd(0.9, 1.15), s); V3.set(x, H(x, z) - 0.2, z); M4.compose(V3, Q, S3);
       trunks.setMatrixAt(i, M4);
       if (isCon) { cones.setMatrixAt(ci, M4); cones.setColorAt(ci++, C.setHSL(rnd(0.31, 0.37), rnd(0.4, 0.55), rnd(0.2, 0.28))); }
-      else { crowns.setMatrixAt(di, M4); crowns.setColorAt(di++, C.setHSL(rnd(0.2, 0.3), rnd(0.5, 0.65), rnd(0.3, 0.42))); }
+      else { crowns.setMatrixAt(di, M4); crowns.setColorAt(di++, Math.random() < 0.08 ? C.setHSL(rnd(0.08, 0.13), rnd(0.45, 0.6), rnd(0.32, 0.4)) : C.setHSL(rnd(0.23, 0.31), rnd(0.32, 0.5), rnd(0.2, 0.31))); }
     });
     crowns.count = di; cones.count = ci;
     for (const m of [trunks, crowns, cones]) { m.castShadow = true; m.receiveShadow = true; group.add(m); }
