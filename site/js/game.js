@@ -224,7 +224,10 @@ export class Race {
         Object.assign(r.input, { steer: -s.steer, gas: s.gas, brake: s.brake, drift: s.drift, item: s.item, back: s.back });
       } else driveAI(r, this, dt);
     }
-    for (const r of this.racers) r.step(dt, this);
+    for (const r of this.racers) {
+      if (r.remoteAuth && r.pose && performance.now() - r.poseAt < 1500) this.applyPose(r);
+      else r.step(dt, this);
+    }
     if (this.started) { this.laps_(); this.slipstream(dt); }
     this.deco.tick(dt);
     this.rec.tick(dt);
@@ -271,6 +274,33 @@ export class Race {
       this.hudSend = 0.25;
       for (const h of this.humans) if (h.dev && h.dev.startsWith("ph")) this.net.send(h.dev, { t: "hud", item: h.roulette > 0 ? "🎲" : h.item ? ITEMS[h.item].icon : "", place: h.place, lap: h.lap, laps: this.laps, pfand: h.pfand, n: this.racers.length });
     }
+  }
+
+  // Handy-Modus: Kart eines Mitspieler-Handys (das rechnet seine Fahrphysik selbst, wir uebernehmen nur die Lage)
+  applyPose(r) {
+    const p = r.pose;
+    r.ox = r.x; r.oy = r.y; r.oz = r.z; r.oh = r.heading;
+    r.x = p.x; r.y = p.y; r.z = p.z; r.heading = p.h; r.speed = p.sp; r.s = p.s; r.d = p.d; r.hint = p.i; r.air = !!p.air;
+    r.drift = p.dd ? { dir: p.dd, charge: 0 } : null; r.driftLevel = p.dl || 0; r.steerVis = p.sv || 0; r.groundH = p.gh ?? r.groundH;
+    if (this.started && !r.finished) {
+      r.total = p.tot;
+      r.lap = Math.max(1, Math.min(this.laps, Math.floor(r.total / this.track.L) + 1));
+      if (r.total >= this.laps * this.track.L) { r.finished = true; r.finishTime = this.time; r.events.push({ t: "finish" }); }
+    }
+    // Timer laufen hier weiter (Treffer/Boost entstehen auf diesem Geraet)
+    for (const k of ["boostT", "flashT", "invT", "blindT", "smokeT", "squash"]) if (r[k] > 0) r[k] -= 1 / 60;
+    if (r.spinT > 0) r.spinT -= 1 / 60;
+  }
+  // kompakter Spielstand fuer die Mitspieler-Handys (~20x pro Sekunde)
+  mirrorSnap() {
+    const R2 = (v) => Math.round(v * 100) / 100;
+    const rs = this.racers.map(r => [R2(r.x), R2(r.y), R2(r.z), R2(r.heading), R2(r.speed), R2(Math.max(0, r.spinT)), R2(Math.max(0, r.boostT)), r.boostKind || 1, R2(Math.max(0, r.invT)), R2(Math.max(0, r.blindT)),
+      R2(Math.max(0, r.flashT)), R2(Math.max(0, r.smokeT)), r.item || "", r.itemCount || 0, R2(Math.max(0, r.roulette || 0)), r.pfand || 0, r.place || 0, r.lap || 1, R2(r.total), r.finished ? 1 : 0, R2(r.finishTime || 0),
+      r.drift ? r.drift.dir : 0, r.driftLevel || 0, R2(Math.max(0, r.respawnT)), r.air ? 1 : 0, R2(r.steerVis || 0), R2(r.cu || 0), R2(r.squash || 0), R2(r.lockItem || 0), r.bestLap == null ? -1 : R2(r.bestLap)]);
+    const o = this.items.objs.map(q => [q.id, q.kind, R2(q.x), R2(q.y || 0), R2(q.z), R2(q.m.rotation.y)]);
+    const bx = this.items.boxes.map(b => b.t > 0 ? 0 : 1).join(""), bt = this.items.bottles.map(b => b.t > 0 ? 0 : 1).join("");
+    const ev = this.evOut || []; this.evOut = [];
+    return { t: "ks", time: R2(this.time), cd: R2(this.countdown), st: this.started ? 1 : 0, rs, o, bx, bt, ev };
   }
 
   // Rundenzeiten, Bestzeit, "Letzte Runde!"
@@ -389,6 +419,8 @@ export class Race {
   handleEvents() {
     const RUMBLE = { crash: 220, land: 90, hit: 350, wall: 70, box: 25, boost: 120, spark: 20, flash: 500, kontrolle: 650, pfand: 15, got: 30, bump: 40, trick: 60, splash: 300, blind: 150 };
     for (const r of this.racers) {
+      // Handy-Modus: Ereignisse auch an die Mitspieler-Handys weitergeben (Geraeusche, Meldungen, Animationen)
+      if (this.mirror && r.events.length) for (const e of r.events) (this.evOut ||= []).push([r.id, e.t, e.by ? e.by.id : -1, e.victim ? e.victim.id : -1, e.item || "", e.lvl || 0, e.impact || 0, e.air || 0]);
       for (const e of r.events) {
         const hum = r.human;
         const aw = (r.aw ||= { hits: 0, taken: 0, walls: 0, mega: 0, tricks: 0, slip: 0 });

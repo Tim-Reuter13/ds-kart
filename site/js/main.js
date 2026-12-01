@@ -13,6 +13,10 @@ import { Pipeline, QUALITY } from "./render.js";
 import { AutoRes } from "./perf.js";
 import { loadSpriteSet, SPRITE_DRIVERS } from "./sprites.js";
 import { FAMILY, setFamily } from "./family.js";
+import { createTouchUI, mirrorInit, mirrorApply, mirrorUpdate } from "./mobile.js";
+// Handy-Modus: ?m=host -> dieses Handy ist Lobby + rechnet das Rennen; ?m=join -> Mitspieler-Handy mit eigener Ansicht
+const MODE = new URLSearchParams(location.search).get("m");
+const touchUI = MODE ? createTouchUI() : null;
 
 const $ = (s) => document.querySelector(s);
 // Kantenglaettung macht ab "Mittel" das HDR-Zwischenbild (MSAA) - die Leinwand selbst braucht dann keine (spart Grafikspeicher + Zeit)
@@ -103,6 +107,8 @@ function show(id) {
   for (const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id === "s-" + id || (id === "pause" && s.id === "pause"));
   document.body.classList.toggle("inmenu", id === "title" || id === "lobby");
   state.screen = id;
+  if (touchUI) touchUI.show(id === "race" ? "race" : MODE === "host" ? "menu" : null);
+  if (MODE === "join") { $("#mclient").classList.toggle("on", id !== "race" && id !== "pause"); }
   if (id !== "race" && id !== "pause") { const g = hudCanvas.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, hudCanvas.width, hudCanvas.height); }
   for (const pid of net.phones.keys()) if (!waiting.has(pid)) net.send(pid, { t: "mode", m: id === "race" ? "race" : id === "lobby" ? "pick" : "menu" });
   if (id === "lobby") sendLobby();
@@ -113,18 +119,21 @@ net.on("ready", (code) => {
   $("#code").textContent = code;
   net.broadcast({ t: "go", game: "kart" }); // Handys vom Timtendo-Menue mitnehmen
   try { const q = qrcode(0, "M"); q.addData(net.joinUrl()); q.make(); $("#pauseQr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); $("#pauseCode").textContent = code; } catch (e) {}
-  const url = net.joinUrl();
+  const url = MODE === "host" ? net.joinUrl("kart.html") + "&m=join" : net.joinUrl();
   $("#joinurl").textContent = url;
   try {
     const q = qrcode(0, "M"); q.addData(url); q.make();
     $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   } catch (e) { $("#qr").textContent = "QR-Fehler"; }
 });
+net.on("msg", (id, m) => {
+  if (m.t === "kp" && state.race) { const r = state.race.racers.find(q => q.dev === id); if (r) { r.pose = m; r.poseAt = performance.now(); } }
+});
 const waiting = new Set(); // Handys, die waehrend eines Rennens kamen -> danach automatisch rein
 const inRace = () => state.screen === "race" || state.screen === "pause" || state.screen === "load";
 net.on("join", (id) => {
   const pg = net.phone(id).pg;
-  if (pg && pg !== "kart") { net.send(id, { t: "go", game: "kart" }); return; } // kommt vom Timtendo-Menue / anderem Spiel
+  if (pg && pg !== "kart" && pg !== "kartm") { net.send(id, { t: "go", game: "kart" }); return; } // kommt vom Timtendo-Menue / anderem Spiel
   if (state.screen === "title") { show("lobby"); renderLobby(); } // Handy kommt vom Timtendo-Menue -> gleich in die Lobby
   if (!state.players.find(p => p.dev === id)) {
     if (state.players.length >= 8) net.send(id, { t: "full", why: "max" });
@@ -167,7 +176,7 @@ function sendLobby() {
       drivers: DRIVERS.map((d, i) => ({ id: d.id, name: d.name, car: d.car, color: d.hud, trait: d.trait || "", st: statLevels(d), taken: state.players.some(o => o !== p && o.di === i && o.ready) })) });
   }
 }
-net.start(); // sofort erreichbar (Handys springen vom Timtendo-Menue direkt hierher)
+if (MODE !== "join") net.start(); // sofort erreichbar (Handys springen vom Timtendo-Menue direkt hierher)
 setInterval(() => { $("#netst").textContent = "Handy-Verbindung: " + net.status + (net.code ? " · Code " + net.code : ""); $("#netmsg").textContent = net.status === "bereit" ? "" : net.status; }, 500);
 
 if (!(state.track >= 0 && state.track <= TRACKS.length)) state.track = 0;
@@ -304,6 +313,13 @@ async function startRace() {
   const players = state.players.map(p => ({ dev: p.dev, driver: DRIVERS[p.di].id }));
   state.race = new Race({ sprites, renderer, pipeline, hud, audio, net, inputs, def, data: cache[def.id], players, cls: state.cls, laps: state.laps, onEnd: showResults });
   window.__race = state.race;
+  if (MODE === "host") {
+    state.race.mirror = true;
+    for (const r of state.race.racers) if (r.dev && net.phone(r.dev)?.pg === "kartm") { r.remoteAuth = true; net.send(r.dev, { t: "kstart", ti, cls: state.cls, laps: state.laps, players, you: r.dev, small }); }
+    // nur die eigene Ansicht (Touch) - die anderen sehen das Rennen auf ihrem Handy
+    state.race.humans = state.race.humans.filter(h => h.dev === "touch").concat(state.race.humans.filter(h => h.dev !== "touch" && !h.remoteAuth));
+    state.race.cams = state.race.cams.slice(0, state.race.humans.length);
+  }
   pipeline.setViews(Math.max(1, players.length));
   autoRes.reset(Math.max(1, players.length));
   if (new URLSearchParams(location.search).has("auto")) state.race.autopilot = true;
@@ -440,9 +456,15 @@ audioUI = initAudioUI({ audio, net, show: (id) => { show(id); if (id === "lobby"
 
 // ---------------- Schleife
 let last = performance.now();
+let snapT = 0;
 function frame(now) {
   const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now;
-  menuInput();
+  if (MODE !== "join") menuInput();
+  if (MODE === "host" && state.race && state.race.mirror && now - snapT > 50) {
+    snapT = now;
+    const ids = state.race.racers.filter(r => r.remoteAuth).map(r => r.dev);
+    if (ids.length) { const sn = state.race.mirrorSnap(); sn.fin = state.race.replay ? 1 : 0; for (const id of ids) net.send(id, sn); }
+  }
   if (state.race && (state.screen === "race" || state.screen === "pause")) {
     const t0 = performance.now();
     state.race.update(dt);
@@ -456,6 +478,69 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// ---------------- Handy-Modus
+if (MODE === "host") {
+  // dieses Handy spielt per Touch mit und ist die Lobby
+  setTimeout(() => { show("lobby"); if (!state.players.find(p => p.dev === "touch")) addPlayer("touch"); renderLobby(); }, 300);
+}
+if (MODE === "join") {
+  const qsM = new URLSearchParams(location.search), code = (qsM.get("r") || "").toUpperCase();
+  const getN = (k) => { try { return JSON.parse(localStorage.getItem(k)) || ""; } catch (e) { return ""; } };
+  let myName = getN("tt_name") || getN("dsk2_name") || "";
+  const ov = document.createElement("div"); ov.id = "mclient"; ov.className = "on";
+  document.body.append(ov);
+  const BITS = ["gas", "brake", "drift", "item", "back", "up", "down", "left", "right", "ok", "cancel", "start", "cam"];
+  let link = null, seq = 0, lastKey = "", lastSend = 0, lobby = null;
+  const render = (html) => { ov.innerHTML = `<div class="mcard"><div class="mtitle">🏎️ DS-Kart · Handy-Rennen</div>${html}</div>`; };
+  const askName = () => {
+    render(`<div class="small">Raum-Code <b>${code}</b></div><input id="mname" maxlength="14" placeholder="Dein Name" value="${myName}"><button class="btn" id="mgo">Mitfahren</button><div class="small" id="mmsg"></div>`);
+    $("#mgo").onclick = () => { const n = $("#mname").value.trim().slice(0, 14); if (!n) return; myName = n; try { localStorage.setItem("dsk2_name", JSON.stringify(n)); } catch (e) {} connect(); };
+  };
+  const connect = () => {
+    render(`<div class="small">Verbinde mit ${code} …</div>`);
+    link = new PhoneLink({ getCode: () => code, getName: () => myName, tokenKey: "dskm_token", page: "kartm", onStatus: (t, ok) => { const e = document.querySelector("#mnet"); if (e) e.textContent = t; }, onMsg });
+    link.start();
+    setInterval(sendInput, 50);
+  };
+  const sendInput = () => {
+    if (!link || !link.open) return;
+    const s = inputs.read("touch"); let b = 0; BITS.forEach((k, i) => { if (s[k]) b |= 1 << i; });
+    const key = b + "|" + s.steer.toFixed(2), now = performance.now();
+    if (key === lastKey && now - lastSend < 100) return;
+    lastKey = key; lastSend = now; link.send({ t: "s", b, x: +s.steer.toFixed(3), n: ++seq });
+  };
+  function renderPick() {
+    if (!lobby) { render(`<div class="small" id="mnet">verbunden</div><div class="small">Warte auf das Lobby-Handy …</div>`); return; }
+    render(`<div class="small" id="mnet">verbunden</div><div class="small">${lobby.ready ? "✔ Bereit – warte auf den Start …" : "Wähl deinen Fahrer:"}</div><div class="mgrid">${lobby.drivers.map(d => `<button class="mdrv ${d.id === lobby.mine ? "mine" : ""} ${d.taken ? "taken" : ""}" data-d="${d.id}" ${d.taken ? "disabled" : ""}><span style="background:${d.color}"></span>${d.name}<small>${d.car}</small></button>`).join("")}</div>`);
+    ov.querySelectorAll("[data-d]").forEach(b => b.onclick = () => link.send({ t: "pick", driver: b.dataset.d }));
+  }
+  async function startMirror(m) {
+    render(`<div class="small">Lade Strecke …</div>`);
+    const def = TRACKS[m.ti];
+    cache[def.id] ||= await (await fetch(`data/${def.id}.json`)).json();
+    const sprites = {};
+    await Promise.all(SPRITE_DRIVERS.map(id => loadSpriteSet(id, true).then(s => sprites[id] = s).catch(() => {})));
+    if (state.race) { state.race.dispose(); state.race = null; }
+    const players = m.players.map(p => ({ dev: p.dev === m.you ? "touch" : "remote:" + p.dev, driver: p.driver }));
+    const race = new Race({ sprites, renderer, pipeline, hud, audio, net, inputs, def, data: cache[def.id], players, cls: m.cls, laps: m.laps, onEnd: (res) => { showResults(res); $("#resBtns").innerHTML = `<div class="small">Das Lobby-Handy entscheidet, wie's weitergeht …</div>`; } });
+    mirrorInit(race, race.racers.findIndex(r => r.dev === "touch"));
+    race.update = (dt) => mirrorUpdate(race, dt, (msg) => link.send(msg), () => inputs.read("touch"));
+    state.race = race; window.__race = race;
+    pipeline.setViews(1); autoRes.reset(1);
+    show("race");
+  }
+  function onMsg(m) {
+    if (m.t === "lobby") { lobby = m; if (state.screen !== "race") renderPick(); }
+    else if (m.t === "mode") { if (m.m === "pick") { show("mobile"); renderPick(); } else if (m.m === "menu" && state.screen !== "race" && state.screen !== "results") { show("mobile"); render(`<div class="small">Das Lobby-Handy wählt gerade die Strecke …</div>`); } }
+    else if (m.t === "kstart") startMirror(m);
+    else if (m.t === "ks" && state.race && state.race.mirrorClient) { mirrorApply(state.race, m); if (m.fin && !state.race.replay && !state.race.ended) state.race.finish(); }
+    else if (m.t === "full") render(`<div class="small">${m.why === "race" ? "Gerade läuft ein Rennen – du fährst im nächsten mit." : "Schon 8 Fahrer drin."}</div>`);
+    else if (m.t === "rumble" && navigator.vibrate) navigator.vibrate(m.ms);
+  }
+  show("mobile");
+  if (myName && code) connect(); else askName();
+}
 
 // Test-Hook: ?test=track,players  (z.B. ?test=0,1)
 const qs = new URLSearchParams(location.search);

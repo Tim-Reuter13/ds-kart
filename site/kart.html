@@ -19,6 +19,17 @@ body.inmenu #ttHome{display:block}
 #kidBtn{position:fixed;left:150px;top:12px;z-index:70;font:800 15px Arial,sans-serif;color:#fff;background:rgba(10,16,34,.62);padding:7px 13px;border-radius:20px;border:2px solid rgba(255,255,255,.25);display:none;cursor:pointer}
 body.inmenu #kidBtn{display:block}
 #kidBtn.on{background:#2e8b57;border-color:#6aff7a}
+/* Handy-Modus: Mitspieler-Ansicht + kleine Bildschirme */
+#mclient{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0,#22305a,#0d1220 70%);padding:16px;overflow:auto}
+#mclient.on{display:flex}
+#mclient .mcard{width:min(560px,100%);display:flex;flex-direction:column;gap:10px}
+#mclient .mtitle{font-family:"Lilita One",sans-serif;font-size:28px;color:#ffd23a}
+#mclient input{font:800 18px Arial,sans-serif;padding:12px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:#0b1428;color:#fff}
+#mclient .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+#mclient .mdrv{border:3px solid transparent;border-radius:14px;background:#1b2338;color:#fff;font:800 15px Arial,sans-serif;padding:10px;text-align:left;display:flex;flex-direction:column;gap:3px}
+#mclient .mdrv span{height:6px;border-radius:3px}#mclient .mdrv small{color:#b9c6da;font-size:11px}
+#mclient .mdrv.mine{border-color:#ffd23a}#mclient .mdrv.taken{opacity:.35}
+@media (max-height:520px){h2{font-size:30px;margin-bottom:8px}.slot{min-height:120px}.slot .nm{font-size:22px}.btn{font-size:18px;padding:8px 16px}#qr{width:120px;height:120px}.code{font-size:38px}.cards .card{padding:8px}.label{margin:8px 0 4px}}
 #notice{position:fixed;left:50%;top:14px;transform:translate(-50%,-160%);max-width:min(900px,94vw);background:rgba(12,18,36,.94);border:2px solid #ffd23a;border-radius:14px;padding:12px 18px;font:600 17px/1.45 Arial,sans-serif;color:#fff;z-index:90;transition:transform .35s;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #notice.on{transform:translate(-50%,0)}
 #fps{position:fixed;left:50%;top:6px;transform:translateX(-50%);background:rgba(0,0,0,.62);color:#e8eef4;font:12px/1.35 Consolas,monospace;padding:5px 10px;border-radius:8px;z-index:80;pointer-events:none;text-align:center;display:none}
@@ -247,6 +258,7 @@ kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-size:12px;
 <script src="vendor/peerjs.min.js"></script>
 <script src="js/mqttlite.js"></script>
 <script src="vendor/qrcode.js"></script>
+<script src="js/phonelink.js"></script>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 <script type="module" src="js/main.js"></script>
 </body>

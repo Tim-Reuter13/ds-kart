@@ -27,6 +27,7 @@ export class Inputs {
     const out = ["kb1", "kb2"];
     for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) out.push("gp" + gp.index);
     for (const id of this.net.phoneIds()) out.push(id);
+    if (window.__touch) out.push("touch");
     return out;
   }
 
@@ -38,6 +39,8 @@ export class Inputs {
       s.steer = (s.right ? 1 : 0) - (s.left ? 1 : 0);
       s.gas = any(m.gas); s.brake = any(m.brake); s.drift = any(m.drift); s.item = any(m.item); s.back = any(m.back);
       s.up = any(m.up); s.down = any(m.down); s.ok = any(m.ok); s.cancel = any(m.cancel); s.start = any(m.start); s.cam = any(m.cam);
+    } else if (dev === "touch") {
+      const t = window.__touch; if (t) { const now = performance.now(); for (const k in s) if (k !== "steer") s[k] = !!t[k] || now - (t.at?.[k] || -1e9) < 90; s.steer = t.steer || 0; }
     } else if (dev.startsWith("gp")) {
       const gp = navigator.getGamepads()[+dev.slice(2)];
       if (gp) {
@@ -71,6 +74,7 @@ export class Inputs {
   alive(dev) {
     if (dev.startsWith("gp")) { const g = navigator.getGamepads ? navigator.getGamepads()[+dev.slice(2)] : null; return !!(g && g.connected); }
     if (dev.startsWith("ph")) return !!this.net.phoneState(dev, 900);
+    if (dev.startsWith("remote")) return true;
     return true;
   }
 

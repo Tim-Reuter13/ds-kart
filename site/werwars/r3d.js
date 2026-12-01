@@ -20,9 +20,9 @@ export function init(S, canvas) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#020308");
-  scene.fog = new THREE.FogExp2("#020308", 0.09);
+  scene.fog = new THREE.FogExp2("#020308", 0.07);
   const cam = new THREE.PerspectiveCamera(72, 1, 0.08, 80);
-  const amb = new THREE.HemisphereLight("#8fa6c8", "#1a1410", 0.16); scene.add(amb);
+  const amb = new THREE.HemisphereLight("#8fa6c8", "#1a1410", 0.3); scene.add(amb);
   const lamp = new THREE.SpotLight("#fff3dc", 34, 17, 0.52, 0.45, 1.6); // Taschenlampe
   lamp.position.set(0, 0, 0); cam.add(lamp); cam.add(lamp.target); lamp.target.position.set(0, -0.15, -1);
   const glow = new THREE.PointLight("#ffd9a8", 1.4, 3.2, 2); cam.add(glow); // etwas Streulicht um einen herum
@@ -129,7 +129,7 @@ export function frame(dt, t) {
   const out = S.sab && S.sab.k === "lights" && S.role !== "mole";
   R.lamp.intensity = out ? 10 + (Math.random() < 0.06 ? -8 : 0) : 34;
   R.lamp.distance = out ? 7 : 17;
-  R.amb.intensity = !S.alive ? 0.9 : S.role === "mole" ? 0.24 : 0.16;
+  R.amb.intensity = !S.alive ? 0.9 : S.role === "mole" ? 0.4 : 0.3;
   R.scene.fog.density = !S.alive ? 0.02 : out ? 0.2 : S.role === "mole" ? 0.065 : 0.09;
   // Tueren
   for (const d of S.map.doors) { const m = R.doorMeshes[d.id]; if (m) m.visible = (S.map.closed || []).includes(d.id); }

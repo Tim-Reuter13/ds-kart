@@ -35,7 +35,7 @@ export function rollItem(t) {
 
 const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
 
-function makeBox() {
+export function makeBox() {
   const g = new THREE.Group();
   const cardboard = lam("#c79a5b");
   const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), [lam("#c79a5b", { map: T.sign("!", "#c79a5b", "#7a3f12", { font: "bold 80px Arial", h: 128 }) }),
@@ -49,7 +49,7 @@ function makeBox() {
   g.add(glow);
   return g;
 }
-function makeBottle(color = "#5a3a12", label = "#e8e0c8") {
+export function makeBottle(color = "#5a3a12", label = "#e8e0c8") {
   const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.8, 10), new THREE.MeshPhongMaterial({ color, shininess: 100, specular: "#fff", transparent: true, opacity: 0.92 }));
   body.position.y = 0.4; g.add(body);
@@ -58,7 +58,7 @@ function makeBottle(color = "#5a3a12", label = "#e8e0c8") {
   const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.285, 0.285, 0.32, 10), lam(label)); lab.position.y = 0.42; g.add(lab);
   return g;
 }
-function makePack() {
+export function makePack() {
   const g = new THREE.Group();
   const b = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.7, 0.6), [lam("#f2f2f2"), lam("#f2f2f2"), lam("#c8102e"), lam("#f2f2f2"),
     lam("#fff", { map: FAMILY ? T.sign("BONBON", "#ff7ad9", "#ffffff", { font: "bold 54px Arial" }) : T.sign("KIPPEN", "#ffffff", "#c8102e", { font: "bold 54px Arial" }) }), lam("#fff", { map: FAMILY ? T.sign("LECKER!", "#ff7ad9", "#ffffff", { font: "bold 54px Arial" }) : T.sign("RAUCHEN KANN TÖDLICH SEIN", "#ffffff", "#111", { font: "bold 40px Arial" }) })]);
@@ -67,7 +67,7 @@ function makePack() {
   g.rotation.z = 0.0;
   return g;
 }
-function makeKasten() {
+export function makeKasten() {
   const g = new THREE.Group();
   const crate = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.2, 1.4), lam("#d4a017"));
   crate.position.y = 0.6; g.add(crate);
@@ -81,7 +81,7 @@ function makeKasten() {
   }
   return g;
 }
-function makeAmt() {
+export function makeAmt() {
   const g = new THREE.Group();
   const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 3.2), lam("#e8eef4")); b.position.y = 0.7; g.add(b);
   const s = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.25, 3.22), lam("#1a4fa0")); s.position.y = 0.65; g.add(s);
@@ -104,6 +104,7 @@ export class Items {
     this.bottles = [];
     this.objs = [];   // Gefahren und Geschosse
     this.flash = [];  // Blitzer-Ereignisse fuer HUD
+    this.nextId = 1;  // fuer den Handy-Modus (Objekte auf den Mitspieler-Handys wiederfinden)
     const tr = this.track;
     const ex = race.extra;
     for (const f of ex.boxes || [0.12, 0.42, 0.72]) {
@@ -168,7 +169,7 @@ export class Items {
         m.position.set(x, gy, z); m.rotation.y = r.heading + (Math.random() - 0.5);
         m.traverse(o => { if (o.isMesh) o.castShadow = true; });
         this.scene.add(m);
-        this.objs.push({ kind: k, m, x, y: gy, z, r: k === "kasten" ? 1.7 : 1.3, owner: r, safe: 0.5, life: 60 });
+        this.objs.push({ id: this.nextId++, kind: k, m, x, y: gy, z, r: k === "kasten" ? 1.7 : 1.3, owner: r, safe: 0.5, life: 60 });
         r.events.push({ t: "drop" });
         consume(); break;
       }
@@ -182,7 +183,7 @@ export class Items {
         const x = r.x + fwd[0] * 3 * dir, z = r.z + fwd[1] * 3 * dir;
         m.position.set(x, r.y + 0.8, z);
         this.scene.add(m);
-        this.objs.push({ kind: "jaegi", m, x, y: r.y, z, h: r.heading + (dir < 0 ? Math.PI : 0), v: Math.max(48, Math.abs(r.speed) + 22), r: 1.4, owner: r, safe: 0.35, life: 7, bounces: 5, hint: r.hint });
+        this.objs.push({ id: this.nextId++, kind: "jaegi", m, x, y: r.y, z, h: r.heading + (dir < 0 ? Math.PI : 0), v: Math.max(48, Math.abs(r.speed) + 22), r: 1.4, owner: r, safe: 0.35, life: 7, bounces: 5, hint: r.hint });
         r.events.push({ t: "throw" });
         consume(); break;
       }
@@ -201,7 +202,7 @@ export class Items {
           const m = makeAmt();
           m.position.set(r.x, 2, r.z);
           this.scene.add(m);
-          this.objs.push({ kind: "amt", m, x: r.x, z: r.z, y: 2, s: r.s, total: r.total, target, owner: r, life: 30, r: 0 });
+          this.objs.push({ id: this.nextId++, kind: "amt", m, x: r.x, z: r.z, y: 2, s: r.s, total: r.total, target, owner: r, life: 30, r: 0 });
           r.events.push({ t: "siren" });
         }
         consume(); break;
