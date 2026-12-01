@@ -306,7 +306,7 @@ const NET = { gen: 0, peer: null, rtc: null, mq: null, mqLink: null, rtcLink: nu
 function setNet(t){ $("#net").textContent = t; }
 function codeNow(){ return $("#code").value.trim().toUpperCase(); }
 const TOK = "token" + (qs0().get("slot") || ""); // Test: ?slot=2 = zweites "Handy" im selben Browser
-function hello(link){ link.send({ t: "hello", name: store.get("name", ""), token: store.get(TOK, "") }); }
+function hello(link){ link.send({ t: "hello", name: store.get("name", ""), token: store.get(TOK, ""), pg: "kart" }); }
 function teardown(keepPeer){
   try { NET.rtc && NET.rtc.close(); } catch(e){}
   if (NET.mqLink) NET.mqLink.open = false;
@@ -429,12 +429,22 @@ function onMsg(m, link){
   else if (m.t === "rumble") rumble(m.ms);
   else if (m.t === "full") { $("#jmsg").textContent = m.why === "race" ? "Gerade läuft ein Rennen – du kommst danach automatisch rein." : "Schon 8 Spieler drin."; show("join"); }
   else if (m.t === "toast") { $("#pickmsg").textContent = m.text; tick(true); }
+  else if (m.t === "go") goGame(m.game);
   else if (m.t === "rec") startRecScreen(m);
   else if (m.t === "recEnd") { stopRecTimer(); if (mode === "rec") show(prevMode || "menu"); }
 }
 function statBars(st){
   const row = (k, n) => `<span>${n}</span><div class="bar${k === "weight" ? " w" : ""}">${Array.from({ length: 10 }, (_, i) => `<i class="${i < (st[k] || 0) ? "f" : ""}"></i>`).join("")}</div>`;
   return `<div class="st">${row("speed", "Tempo")}${row("accel", "Beschl.")}${row("handling", "Handling")}${row("weight", "Gewicht")}</div>`;
+}
+// Timtendo: die Konsole wechselt das Spiel -> Handy wechselt mit (gleicher Raum-Code, Name wird mitgenommen)
+function goGame(game){ setTimeout(() => goGame2(game), 900); }
+function goGame2(game){
+  const code = codeNow(), name = store.get("name", "");
+  try {
+    if (game === "werwars") { localStorage.setItem("ww_code", JSON.stringify(code)); localStorage.setItem("ww_name", JSON.stringify(name)); localStorage.setItem("ww_joinedAt", JSON.stringify(Date.now())); localStorage.setItem("ww_hostMode", "false"); location.href = "werwars/handy.html?r=" + code; }
+    else if (game === "hub") location.href = "hub.html?r=" + code;
+  } catch(e){}
 }
 function renderPick(m){
   $("#drivers").innerHTML = m.drivers.map(d => `<button class="drv ${d.id === m.mine ? "mine" : ""} ${d.taken ? "taken" : ""}" data-d="${d.id}" ${d.taken ? "disabled" : ""}>

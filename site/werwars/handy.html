@@ -71,6 +71,44 @@ h1{font-family:"Lilita One",sans-serif;font-size:40px;margin:6px 0;color:var(--y
 #mapOv canvas{max-width:100%;max-height:78vh;border-radius:12px}
 #holdBtn{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);width:150px;height:150px;border-radius:50%;border:6px solid #fff;background:#c4302b;color:#fff;font:900 18px Nunito,sans-serif;display:none;touch-action:none}
 #holdBtn.on{display:block}#holdBtn.held{background:#3fd66a;color:#082}
+/* fester Joystick */
+#stickzone{width:50%;height:70%}
+#base{width:140px;height:140px;background:radial-gradient(circle,rgba(255,255,255,.12),rgba(255,255,255,.05));border:3px solid rgba(255,255,255,.3)}
+#knob{width:66px;height:66px;background:rgba(255,255,255,.4);border:3px solid rgba(255,255,255,.8);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.ov,.scr{-webkit-text-size-adjust:100%}
+/* Zoom + Menue */
+#zoomBox{display:flex;gap:4px}
+#zoomBox button{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:rgba(10,14,28,.72);color:#fff;font:900 20px Nunito,sans-serif}
+#tlist .t i{color:#9fb3d1;font-style:normal;font-size:11px}
+/* Sabotage-Menue */
+#sabMenu{max-height:70vh;overflow:auto;background:rgba(20,10,30,.9);padding:10px;border-radius:14px;border:2px solid #b07ad8}
+#sabMenu button:disabled{opacity:.35}
+#sabMenu .sabT{font:900 12px Nunito,sans-serif;color:#d9c2f0;margin-top:4px}
+/* Schacht / Versteck / Kameras / Menue */
+#ovVent,#ovHide{background:rgba(8,10,20,.55);justify-content:flex-end;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.panelBox{background:rgba(14,18,32,.95);border:2px solid var(--line);border-radius:18px;padding:14px;width:min(520px,100%);display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.panelBox b{font-family:"Lilita One",sans-serif;font-size:22px;font-weight:400;text-align:center}
+.panelBox button{font:900 17px Nunito,sans-serif;border:0;border-radius:12px;padding:14px;background:#2b3a5c;color:#fff}
+.panelBox button.red{background:var(--red)}
+#ventOpts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ovCams{background:#05070d}
+#ovKill{background:#000;padding:0;z-index:40}
+#killCv{position:absolute;inset:0}
+#ovMenu .panelBox{max-width:420px}
+#vlist button .vn{position:absolute;left:6px;top:6px;font-size:12px;background:var(--red);border-radius:8px;padding:1px 5px}
+/* Lobby-Handy */
+#hostBox{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px;margin:8px 0}
+#hostTop{display:flex;gap:12px;align-items:center}
+#hqr{background:#fff;border-radius:10px;padding:6px;width:110px;height:110px;flex:none}#hqr svg{width:100%;height:100%}
+#hcode{font-family:"Lilita One",sans-serif;font-size:42px;letter-spacing:6px;color:var(--y)}
+.hopt{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px;font:800 12px Nunito,sans-serif}
+.hopt span{color:#b9c6da;min-width:72px}
+.hopt button{border:0;border-radius:9px;padding:6px 9px;background:#24304a;color:#fff;font:800 12px Nunito,sans-serif}
+.hopt button.sel{background:var(--y);color:#2a1a00}
+.or{display:flex;align-items:center;gap:8px;color:#7d8aa3;font-weight:800;margin:14px 0 4px}.or::before,.or::after{content:"";flex:1;height:2px;background:var(--line)}
+body.mode3d #cv{display:none}
+#cv3d{position:absolute;inset:0;width:100%;height:100%;display:none}
+body.mode3d #cv3d{display:block}
 </style>
 </head>
 <body>
@@ -82,12 +120,19 @@ h1{font-family:"Lilita One",sans-serif;font-size:40px;margin:6px 0;color:var(--y
   <div style="margin-top:10px" class="hint">Dein Name</div>
   <input id="name" maxlength="14" autocomplete="off" placeholder="Name">
   <button class="go" id="joinBtn">Mitspielen</button>
+  <div class="or">oder ohne PC/Fernseher</div>
+  <button class="go" id="hostBtn" style="background:#2b3a5c;box-shadow:0 5px 0 #1a2338">📱 Lobby auf diesem Handy aufmachen</button>
+  <div class="hint" style="margin-top:6px">Dann spielt ihr nur mit Handys. Dieses Handy bleibt dabei an und ist die Spielleitung.</div>
   <div class="msg" id="jmsg"></div>
 </div>
 
 <div class="scr" id="s-lobby">
   <h1 style="font-size:32px">Wer bist du?</h1>
   <div class="hint">Karte: <b id="lmap"></b> · tippe auf deine Figur</div>
+  <div id="hostBox" style="display:none">
+    <div id="hostTop"><div id="hqr"></div><div><div class="hint">Die anderen scannen das hier</div><div id="hcode">····</div></div></div>
+    <div id="hopts"></div>
+  </div>
   <div id="avs"></div>
   <div id="lplayers"></div>
   <button class="go" id="lstart">Runde starten</button>
@@ -96,16 +141,17 @@ h1{font-family:"Lilita One",sans-serif;font-size:40px;margin:6px 0;color:var(--y
 
 <div class="scr" id="s-game">
   <canvas id="cv"></canvas>
+  <canvas id="cv3d"></canvas>
   <div id="stickzone"><div id="base"></div><div id="knob"></div></div>
   <div id="hudTop">
     <div id="tlist"></div>
     <div id="bar"><i></i></div>
-    <div id="topR"><span id="net">…</span><span id="roleTag"></span><button class="sq" id="mapBtn">🗺️</button></div>
+    <div id="topR"><span id="net">…</span><span id="roleTag"></span><div id="zoomBox"><button id="zOut">−</button><button id="zIn">+</button></div><div style="display:flex;gap:4px"><button class="sq" id="mapBtn">🗺️</button><button class="sq" id="menuBtn">☰</button></div></div>
   </div>
   <div id="alert"></div>
   <div id="toast"></div>
   <button id="holdBtn">HALTEN</button>
-  <div id="sabMenu"><button data-s="lights">💡 Licht aus</button><button data-s="crit" id="critBtn">🔥 Krise</button></div>
+  <div id="sabMenu"></div>
   <div id="acts">
     <button class="ab hat" id="bHatch" disabled><span>🕳️</span>SCHACHT</button>
     <button class="ab sab" id="bSab" disabled><span>💣</span>SABOTAGE</button>
@@ -121,10 +167,17 @@ h1{font-family:"Lilita One",sans-serif;font-size:40px;margin:6px 0;color:var(--y
 <div class="ov" id="ovDead"><h2 style="color:var(--red)" id="deadT">Gekillt!</h2><div id="deadBy"></div><div style="text-align:center;font-weight:800;margin-top:10px;max-width:420px" id="deadSub"></div><button class="go" id="deadOk" style="max-width:360px">Als Geist weitermachen 👻</button></div>
 <div class="ov" id="ovOver"><h2 id="oT"></h2><div id="oWhy" style="font-weight:800;text-align:center"></div><div id="oList" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0"></div><button class="go" id="oAgain" style="max-width:360px">Zurück zur Lobby</button></div>
 <div class="ov" id="mapOv"><button class="x" id="mapX">✕</button><canvas id="mapCv"></canvas></div>
+<div class="ov" id="ovVent"><div class="panelBox"><b id="ventWhere">Im Schacht</b><div class="hint" style="text-align:center">Niemand sieht dich. Krabbel weiter oder komm raus.</div><div id="ventOpts"></div><button class="red" id="ventOut">⬆ Raus aus dem Schacht</button></div></div>
+<div class="ov" id="ovHide"><div class="panelBox"><b id="hideWhere">Versteckt</b><div class="hint" style="text-align:center" id="hideSub"></div><button class="red" id="hideOut">Rauskommen</button></div></div>
+<div class="ov" id="ovCams"><button class="x" id="camsX">✕</button><div style="font-family:'Lilita One';font-size:24px;color:var(--y);margin-bottom:8px">📹 Überwachungskameras</div><canvas id="camsCv"></canvas><div class="hint" style="margin-top:8px">Solange du schaust, blinken die Kameras rot – die anderen sehen das.</div></div>
+<div class="ov" id="ovKill"><canvas id="killCv"></canvas></div>
+<div class="ov" id="ovMenu"><button class="x" id="menuX">✕</button><div class="panelBox"><b>Menü</b><div class="hint" style="text-align:center">Raum-Code: <span id="mcode" style="font-weight:900;color:var(--y);letter-spacing:3px"></span> – andere können damit jederzeit (wieder) rein.</div><button id="mReconnect">🔄 Neu verbinden</button><button id="mMic">🔇 Mikro aus</button><button id="mLeave">🏠 Zum Timtendo-Menü</button></div></div>
 
 <script src="../vendor/peerjs.min.js"></script>
 <script src="../js/mqttlite.js"></script>
 <script src="../js/phonelink.js"></script>
+<script src="../vendor/qrcode.js"></script>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js" } }</script>
 <script type="module" src="handy.js"></script>
 </body>
 </html>

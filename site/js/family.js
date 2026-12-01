@@ -1,4 +1,4 @@
-// Familienmodus (in den Einstellungen unauffaellig als "Test" geschaltet):
+// Kindermodus (Knopf oben im DS-Kart-Menue, im Timtendo-Menue und in den Einstellungen):
 // keine Vape/Kippen/Alkohol-Begriffe, kein Logo mit Flasche/Vape, keine Vape-Posen.
 export const FAMILY = (() => { try { return localStorage.getItem("dskart_family") === "1"; } catch (e) { return false; } })();
 export function setFamily(on) { try { localStorage.setItem("dskart_family", on ? "1" : "0"); } catch (e) {} location.reload(); }

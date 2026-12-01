@@ -138,8 +138,8 @@ export class Race {
     this.replay = null;
 
     // Kameras
-    this.cams = this.humans.map(() => { const c = new THREE.PerspectiveCamera(68, 1, 0.5, 2000); c.userData = { pos: null, look: new THREE.Vector3() }; return c; });
-    this.tvCam = new THREE.PerspectiveCamera(55, 1, 0.5, 2000); this.tvCam.userData = { pos: null, look: new THREE.Vector3() };
+    this.cams = this.humans.map(() => { const c = new THREE.PerspectiveCamera(68, 1, 0.7, 1500); c.userData = { pos: null, look: new THREE.Vector3() }; return c; });
+    this.tvCam = new THREE.PerspectiveCamera(55, 1, 0.7, 1500); this.tvCam.userData = { pos: null, look: new THREE.Vector3() };
 
     this.time = 0; this.countdown = 4.2; this.started = false; this.acc = 0; this.paused = false;
     this.endT = -1; this.ended = false;

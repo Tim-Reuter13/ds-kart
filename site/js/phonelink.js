@@ -23,7 +23,7 @@
     token() { try { return JSON.parse(localStorage.getItem(this.o.tokenKey)) || ""; } catch (e) { return ""; } }
     setToken(t) { try { localStorage.setItem(this.o.tokenKey, JSON.stringify(t)); } catch (e) {} }
     status(t, ok) { this.o.onStatus && this.o.onStatus(t, ok); }
-    hello(link) { link.send({ t: "hello", name: this.o.getName(), token: this.token() }); }
+    hello(link) { link.send({ t: "hello", name: this.o.getName(), token: this.token(), pg: this.o.page || "" }); }
     send(m) { if (this.conn && this.conn.open) this.conn.send(m); }
     get open() { return !!(this.conn && this.conn.open); }
     get kind() { return this.conn ? this.conn.kind : ""; }

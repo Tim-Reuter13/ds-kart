@@ -77,7 +77,7 @@ function fpsTick(ms) {
 const hudCanvas = $("#hud");
 const hud = new HUD(hudCanvas);
 const audio = new Audio();
-const net = new Net();
+const net = new Net({ key: "tt_code" }); // gleicher Raum-Code wie im Timtendo-Menue
 const inputs = new Inputs(net);
 let audioUI = null;
 
@@ -111,6 +111,8 @@ function show(id) {
 // ---------------- Netz
 net.on("ready", (code) => {
   $("#code").textContent = code;
+  net.broadcast({ t: "go", game: "kart" }); // Handys vom Timtendo-Menue mitnehmen
+  try { const q = qrcode(0, "M"); q.addData(net.joinUrl()); q.make(); $("#pauseQr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); $("#pauseCode").textContent = code; } catch (e) {}
   const url = net.joinUrl();
   $("#joinurl").textContent = url;
   try {
@@ -121,6 +123,9 @@ net.on("ready", (code) => {
 const waiting = new Set(); // Handys, die waehrend eines Rennens kamen -> danach automatisch rein
 const inRace = () => state.screen === "race" || state.screen === "pause" || state.screen === "load";
 net.on("join", (id) => {
+  const pg = net.phone(id).pg;
+  if (pg && pg !== "kart") { net.send(id, { t: "go", game: "kart" }); return; } // kommt vom Timtendo-Menue / anderem Spiel
+  if (state.screen === "title") { show("lobby"); renderLobby(); } // Handy kommt vom Timtendo-Menue -> gleich in die Lobby
   if (!state.players.find(p => p.dev === id)) {
     if (state.players.length >= 8) net.send(id, { t: "full", why: "max" });
     else if (inRace()) { waiting.add(id); net.send(id, { t: "full", why: "race" }); }
@@ -162,6 +167,7 @@ function sendLobby() {
       drivers: DRIVERS.map((d, i) => ({ id: d.id, name: d.name, car: d.car, color: d.hud, trait: d.trait || "", st: statLevels(d), taken: state.players.some(o => o !== p && o.di === i && o.ready) })) });
   }
 }
+net.start(); // sofort erreichbar (Handys springen vom Timtendo-Menue direkt hierher)
 setInterval(() => { $("#netst").textContent = "Handy-Verbindung: " + net.status + (net.code ? " · Code " + net.code : ""); $("#netmsg").textContent = net.status === "bereit" ? "" : net.status; }, 500);
 
 if (!(state.track >= 0 && state.track <= TRACKS.length)) state.track = 0;
@@ -234,7 +240,7 @@ function applyVol() { audio.ensure(); if (audio.musicBus) { audio.musicBus.gain.
 function renderSettings() {
   $("#sQ").innerHTML = Object.keys(QUALITY).map(k => `<button class="btn ${pipeline.level === k ? "sel" : ""}" data-q="${k}">${QUALITY[k].name}</button>`).join("");
   $("#sMus").value = vol.mus; $("#sSfx").value = vol.sfx;
-  $("#sTest").textContent = FAMILY ? "Test ✓" : "Test";
+  $("#sTest").textContent = FAMILY ? "👶 Kindermodus ✓" : "👶 Kindermodus";
   $("#sFps").textContent = showFps ? "FPS-Anzeige ✓" : "FPS-Anzeige";
   $("#sGpu").textContent = "Grafikkarte im Browser: " + (gpuShort || "unbekannt") + (SOFTWARE ? " ⚠️ ohne Hardwarebeschleunigung" : ONBOARD ? " ⚠️ Onboard-Grafik" : "");
 }
@@ -243,6 +249,8 @@ $("#sBack").onclick = () => { show("lobby"); renderLobby(); };
 $("#sQ").addEventListener("click", e => { const c = e.target.closest("[data-q]"); if (c) { pipeline.setLevel(c.dataset.q); renderSettings(); } });
 for (const [id, k] of [["#sMus", "mus"], ["#sSfx", "sfx"]]) $(id).addEventListener("input", e => { vol[k] = +e.target.value; try { localStorage.setItem("dskart_vol", JSON.stringify(vol)); } catch (x) {} applyVol(); audio.sfx(k === "sfx" ? "pfand" : "select"); });
 $("#sTest").onclick = () => setFamily(!FAMILY);
+$("#kidBtn").textContent = FAMILY ? "👶 Kindermodus: an" : "👶 Kindermodus: aus"; $("#kidBtn").classList.toggle("on", FAMILY);
+$("#kidBtn").onclick = (e) => { e.stopPropagation(); setFamily(!FAMILY); };
 $("#sFps").onclick = () => { setFps(!showFps); renderSettings(); };
 addEventListener("pointerdown", () => applyVol(), { once: true });
 

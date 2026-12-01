@@ -204,9 +204,12 @@ export class Audio {
         e = { rec: true, h, g: h.gain, stop: () => h.stop() };
         this.engines.set(id, e);
       }
-      const sp = Math.abs(speed);
-      e.h.src.playbackRate.setTargetAtTime(0.6 + sp / 28 + (boost ? 0.15 : 0), this.t(), 0.08);
-      e.g.gain.setTargetAtTime(on ? 0.55 : 0, this.t(), 0.1);
+      const sp = Math.abs(speed), now = performance.now(), rate = 0.6 + sp / 28 + (boost ? 0.15 : 0), vol = on ? 0.55 : 0;
+      if (now - (e.lastT || 0) < 50 && Math.abs(rate - (e.lastR || 0)) < 0.02 && vol === e.lastV) return;
+      e.lastT = now; e.lastR = rate; e.lastV = vol;
+      const t = this.t();
+      e.h.src.playbackRate.cancelScheduledValues(t); e.h.src.playbackRate.setTargetAtTime(rate, t, 0.08);
+      e.g.gain.cancelScheduledValues(t); e.g.gain.setTargetAtTime(vol, t, 0.1);
       return;
     }
     let e = this.engines.get(id);
@@ -222,11 +225,12 @@ export class Audio {
     }
     const sp = Math.abs(speed);
     const gear = sp % 9;
-    const fr = 45 + sp * 3.2 + gear * 4 + (boost ? 40 : 0);
-    e.o.frequency.setTargetAtTime(fr, this.t(), 0.05);
-    e.o2.frequency.setTargetAtTime(fr / 2, this.t(), 0.05);
-    e.f.frequency.setTargetAtTime(400 + sp * 40, this.t(), 0.05);
-    e.g.gain.setTargetAtTime(on ? 0.045 : 0, this.t(), 0.08);
+    const fr = 45 + sp * 3.2 + gear * 4 + (boost ? 40 : 0), vol = on ? 0.045 : 0, now = performance.now();
+    // nur bei spuerbarer Aenderung und hoechstens ~20x pro Sekunde (sonst sammeln sich tausende Automationen an)
+    if (now - (e.lastT || 0) < 50 && Math.abs(fr - (e.lastF || 0)) < 3 && vol === e.lastV) return;
+    e.lastT = now; e.lastF = fr; e.lastV = vol;
+    const t = this.t();
+    for (const [p, v, tc] of [[e.o.frequency, fr, 0.05], [e.o2.frequency, fr / 2, 0.05], [e.f.frequency, 400 + sp * 40, 0.05], [e.g.gain, vol, 0.08]]) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tc); }
   }
   stopEngines() {
     for (const e of this.engines.values()) { if (e.rec) { e.stop(); continue; } try { e.o.stop(); e.o2.stop(); } catch (x) {} e.g.disconnect(); }

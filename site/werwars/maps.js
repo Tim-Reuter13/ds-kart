@@ -35,14 +35,14 @@ export const MAPS = [
       { n: "Kunden-WC", x: 35, y: 26, w: 10, h: 3, f: "t" },
     ],
     floors: [{ x: 1, y: 11, w: 30, h: 3, f: "k" }, { x: 1, y: 23, w: 7, h: 6, f: "y" }],
-    doors: [[19, 8, 1, 2], [24, 7], [33, 7], [41, 7], [4, 10, 3, 1], [26, 10], [40, 10], [34, 13, 1, 3], [39, 19], [34, 27]],
+    doors: [[19, 8, 1, 2], [23, 7, 2, 1], [32, 7, 2, 1], [41, 7, 2, 1], [4, 10, 3, 1], [25, 10, 2, 1], [38, 10, 2, 1], [34, 13, 1, 3], [39, 19, 2, 1], [34, 26, 1, 2]],
     windows: [[3, 29, 10, 1], [19, 29, 13, 1], [0, 14, 1, 8], [45, 21, 1, 3], [45, 12, 1, 6], [14, 29, 4, 1, "Eingang"]],
     props: [
       P("grill", 2, 1, 4, 1.3, { label: "Grill" }), P("fryer", 7, 1, 3, 1.3, { label: "Fritteuse" }), P("prep", 11, 1, 5, 1.3, { label: "Burger-Station" }),
       P("toaster", 16.4, 1, 1.6, 1.1), P("steel", 6, 5, 7, 1.5), P("sink", 1, 7.6, 3.4, 1.4, { label: "Spüle" }), P("fridge", 15, 7.7, 3, 1.3),
       P("bin3", 5.2, 8.4, 2.4, 0.6),
       P("shelf", 20, 1, 9, 0.9, { tall: true }), P("shelf", 20, 2.8, 0.9, 3.4, { tall: true }), P("boxes", 22.4, 3.6, 1.8, 1.4), P("coldroom", 26, 2.8, 3, 2.4, { label: "Kühlraum" }),
-      P("desk", 31, 1.2, 3, 1.4), P("safe", 35.8, 1, 1.6, 1.3), P("locker", 30, 5.3, 2.4, 0.7),
+      P("desk", 31, 1.2, 3, 1.4), P("safe", 35.8, 1, 1.6, 1.3), P("locker", 30, 5.3, 1.8, 0.7), P("monitor", 35.6, 5.4, 1.6, 0.9, { label: "Kameras" }),
       P("toilet", 43.4, 1.1, 1.1, 1.3), P("sink", 39.2, 1, 1.6, 0.8),
       P("counter", 1, 14, 26, 1), P("friesout", 8, 11, 3, 0.9), P("drinks", 18, 11, 3, 0.9, { label: "Getränke" }), P("icemachine", 22, 11, 2, 1.1, { label: "Eismaschine" }),
       P("kiosk", 10, 16.2, 0.9, 0.7), P("kiosk", 13, 16.2, 0.9, 0.7), P("kiosk", 16, 16.2, 0.9, 0.7),
@@ -50,9 +50,9 @@ export const MAPS = [
       P("table", 10, 25, 2.2, 1.4), P("table", 14, 25, 2.2, 1.4), P("table", 25, 25, 2.2, 1.4), P("table", 29, 25, 2.2, 1.4),
       P("booth", 31.6, 15.2, 2.2, 3), P("plant", 1.2, 15.4, 0.9, 0.9), P("plant", 32.8, 22.2, 0.9, 0.9),
       P("playpit", 2, 24.4, 4, 2.8, { label: "Bällebad" }), P("slide", 6.2, 27.2, 1.3, 1.3, { solid: false }),
-      P("coffee", 35, 11, 3, 0.9, { label: "Kaffee" }), P("vitrine", 39, 11, 4, 0.9), P("sofa", 36, 16.8, 3.4, 1.1), P("table2", 41.6, 15, 1.4, 1.4),
+      P("coffee", 35, 11, 3, 0.9, { label: "Kaffee" }), P("vitrine", 41.2, 11, 3.6, 0.9), P("sofa", 35.3, 16.8, 3.2, 1.1), P("table2", 41.6, 15, 1.4, 1.4),
       P("register", 43.7, 20.6, 1.2, 2.2, { label: "Drive-in-Kasse" }), P("steel", 35.2, 20.2, 3, 0.9),
-      P("sink", 35.2, 26.1, 2.2, 0.8), P("toilet", 41.6, 26.4, 1.1, 1.3), P("toilet", 43.6, 26.4, 1.1, 1.3),
+      P("sink", 37.6, 26.1, 2, 0.8), P("toilet", 41.6, 26.4, 1.1, 1.3), P("toilet", 43.6, 26.4, 1.1, 1.3),
     ],
     tasks: [
       { id: "burger", n: "Burger belegen", x: 13.5, y: 2.9, g: "burger" },
@@ -72,7 +72,12 @@ export const MAPS = [
     spawn: { x: 20.5, y: 24.5 },
     fuse: { x: 37.3, y: 4.6, n: "Sicherungskasten" },
     crit: { n: "Fritteuse brennt!", fixN: "Feuerlöscher", a: { x: 10.5, y: 8.7 }, b: { x: 31.4, y: 12.4 } },
-    hatches: [{ x: 16.6, y: 5.6, g: 0 }, { x: 4, y: 19.5, g: 0 }, { x: 40.5, y: 27.6, g: 0 }, { x: 22, y: 8.9, g: 1 }, { x: 43.3, y: 17.6, g: 1 }],
+    hatches: [{ x: 16.6, y: 5.6, g: 0, n: "Küche" }, { x: 4, y: 19.5, g: 0, n: "Gastraum" }, { x: 40.5, y: 27.6, g: 0, n: "Kunden-WC" }, { x: 22, y: 8.9, g: 1, n: "Gang" }, { x: 43.3, y: 17.6, g: 1, n: "McCafé" }],
+    hides: [{ x: 4, y: 25.8, n: "Bällebad", ex: 6.8, ey: 26.2 }, { x: 27.5, y: 4, n: "Kühlraum", ex: 27.5, ey: 6.1 }],
+    zones: [{ x: 1, y: 5.6, w: 5.5, h: 4.2, speed: 0.62, n: "Nasser Boden", k: "wet" }],
+    cams: { at: { x: 36.4, y: 4.6 }, list: [{ x: 9, y: 5, n: "Küche" }, { x: 17, y: 20, n: "Gastraum" }, { x: 40, y: 14, n: "McCafé" }, { x: 40, y: 22, n: "Drive-in" }] },
+    // Kundenansturm: Kunden kommen durch den Eingang zu den Bestellterminals und wieder raus
+    movers: [{ k: "crowd", period: 85, delay: 30, speed: 1.6, n: 4, path: [[15.5, 28.6], [15.5, 22.5], [13, 18.2], [13, 18.2], [20, 18], [27.5, 16.6], [27.5, 22], [16, 23.5], [15.5, 28.6]] }],
   },
 
   // ---------------------------------------------------------------- Total Tankstelle Biberach
@@ -89,14 +94,14 @@ export const MAPS = [
       { n: "Hof", x: 37, y: 18, w: 10, h: 14, f: "a", out: true, nolabel: true },
     ],
     floors: [{ x: 1, y: 1, w: 5, h: 4, f: "w" }, { x: 4, y: 14, w: 27, h: 11, f: "p" }],
-    doors: [[9, 12, 3, 1], [22, 3], [22, 9], [32, 12], [41, 17, 3, 1]],
+    doors: [[9, 12, 3, 1], [22, 3, 1, 2], [22, 9, 1, 2], [31, 12, 2, 1], [41, 17, 3, 1]],
     windows: [[2, 12, 6, 1], [13, 12, 8, 1], [0, 6, 1, 5], [37, 4, 1, 4]],
     props: [
       P("bakery", 1, 1, 5, 1.2, { label: "Backshop" }), P("coffee", 1, 3.4, 1, 2.2, { label: "Kaffee" }), P("table2", 3, 8, 1.4, 1.4),
       P("counter", 12, 1.4, 6, 1.2, { label: "Kasse" }), P("pfand", 19.4, 1, 2.3, 1.2, { label: "Pfand" }),
       P("shelf", 7, 5, 7, 0.9, { tall: true }), P("shelf", 7, 8.2, 7, 0.9, { tall: true }), P("shelf", 16, 5, 4.5, 0.9, { tall: true }), P("fridge", 16, 8.2, 4.5, 0.9, { label: "Getränke" }),
       P("shelf", 23, 1, 12, 0.9, { tall: true }), P("boxes", 27.6, 3, 2.6, 1.4), P("pallet", 31.6, 3.2, 2.2, 1.6),
-      P("desk", 24, 7.2, 3, 1.3), P("safe", 27.3, 10.2, 1.3, 1.2),
+      P("desk", 24, 7.2, 3, 1.3), P("safe", 27.3, 10.2, 1.3, 1.2), P("monitor", 23.2, 9.8, 1.3, 0.8, { label: "Kameras" }),
       P("toilet", 33.4, 7.2, 1.1, 1.3), P("sink", 30.2, 7.1, 1.6, 0.8),
       P("car", 40.5, 4, 3, 5.4, { color: "#c9ced6", vert: true }), P("brush", 38.3, 5, 1, 3.4), P("brush", 45.7, 5, 1, 3.4), P("panel", 45.4, 14.6, 1.2, 0.9, { label: "Waschcode" }),
       P("pump", 7, 16.4, 3, 1.1, { n: 1 }), P("pump", 17, 16.4, 3, 1.1, { n: 2 }), P("pump", 27, 16.4, 3, 1.1, { n: 3 }),
@@ -104,7 +109,7 @@ export const MAPS = [
       P("car", 6.2, 18.2, 4.6, 2, { color: "#2a5fb0" }), P("car", 26.5, 24.2, 4.6, 2, { color: "#d9dde2" }),
       P("pillar", 4.2, 14.6, 0.6, 0.6), P("pillar", 30.2, 14.6, 0.6, 0.6), P("pillar", 4.2, 24.6, 0.6, 0.6), P("pillar", 30.2, 24.6, 0.6, 0.6),
       P("air", 34, 20, 1.2, 1.2, { label: "Luft" }), P("vacuum", 40, 27.6, 1.2, 1.2), P("vacuum", 44, 27.6, 1.2, 1.2),
-      P("pricesign", 2, 28.6, 2.4, 1.1, { tall: true, label: "Preise" }), P("bin", 12, 13.3, 0.8, 0.8), P("bin", 24, 13.3, 0.8, 0.8),
+      P("pricesign", 1.4, 26.2, 2.4, 1.1, { tall: true, label: "Preise" }), P("bin", 12, 13.3, 0.8, 0.8), P("bin", 24, 13.3, 0.8, 0.8),
       P("hedge", 35.4, 13.2, 1.4, 4, { tall: false }),
     ],
     canopy: { x: 3.6, y: 14.2, w: 27.8, h: 11.2 },
@@ -118,15 +123,20 @@ export const MAPS = [
       { id: "luft", n: "Reifendruck prüfen", x: 34.6, y: 22, g: "hold", p: { icon: "🛞", what: "Auf 2,5 bar pumpen", unit: "bar", max: 4, lo: 2.4, hi: 2.6, speed: 0.9, dec: 1 } },
       { id: "pfand", n: "Pfand sortieren", x: 20.5, y: 2.9, g: "sort", p: { icon: "🍾", bins: [["Glas", "#3c9a5f"], ["Plastik", "#2d8adf"], ["Dose", "#9aa0a6"]], items: [["🍾", 0], ["🥤", 1], ["🥫", 2], ["🍺", 0], ["🧴", 1], ["🥫", 2], ["🫙", 0], ["🧃", 1]] } },
       { id: "lieferung", n: "Lieferung abzeichnen", x: 29, y: 5.3, g: "sign" },
-      { id: "preise", n: "Preise am Mast ändern", x: 3.2, y: 27.8, g: "price", p: { what: "Super E10" } },
+      { id: "preise", n: "Preise am Mast ändern", x: 2.6, y: 27.7, g: "price", p: { what: "Super E10" } },
       { id: "scheibe", n: "Scheibe putzen", x: 8.5, y: 21, g: "wipe", p: { icon: "🪟", what: "Windschutzscheibe putzen", bg: "#9fc4dc", dirt: "#6b5a3a" } },
-      { id: "staub", n: "Staubsauger leeren", x: 42.6, y: 29, g: "find", p: { icon: "🧹", what: "Hol alles raus, was nicht reingehört", targets: ["🪙", "🔑", "🧦", "🍬", "🎧"], filler: ["⚫", "🟤", "⚫", "🟤", "⚪"] } },
+      { id: "staub", n: "Staubsauger leeren", x: 42.6, y: 28.2, g: "find", p: { icon: "🧹", what: "Hol alles raus, was nicht reingehört", targets: ["🪙", "🔑", "🧦", "🍬", "🎧"], filler: ["⚫", "🟤", "⚫", "🟤", "⚪"] } },
     ],
-    bell: { x: 18.5, y: 28.4, n: "Notruf-Säule" },
-    spawn: { x: 18.5, y: 27 },
+    bell: { x: 18.5, y: 27.3, n: "Notruf-Säule" },
+    spawn: { x: 18.5, y: 26.2 },
     fuse: { x: 24.2, y: 10.8, n: "Sicherungskasten" },
     crit: { n: "Benzin läuft aus!", fixN: "Not-Aus", a: { x: 32.2, y: 19 }, b: { x: 27.9, y: 8.2 } },
-    hatches: [{ x: 33, y: 3.5, g: 0 }, { x: 44, y: 11, g: 0 }, { x: 4, y: 20.5, g: 1 }, { x: 15, y: 10.6, g: 1 }, { x: 45, y: 24, g: 1 }],
+    hatches: [{ x: 33, y: 3.5, g: 0, n: "Lager" }, { x: 44, y: 11, g: 0, n: "Waschanlage" }, { x: 4, y: 20.5, g: 1, n: "Zapfsäule 4" }, { x: 15, y: 10.6, g: 1, n: "Shop" }, { x: 45, y: 24, g: 1, n: "Hof" }],
+    hides: [{ x: 42, y: 9.5, n: "Waschanlage", ex: 42, ey: 13 }, { x: 29, y: 4.4, n: "Kartonstapel", ex: 29, ey: 5.4 }],
+    zones: [{ x: 38, y: 1, w: 9, h: 16, speed: 0.78, n: "Nasser Boden", k: "wet" }],
+    cams: { at: { x: 23.9, y: 9 }, list: [{ x: 11, y: 6, n: "Shop" }, { x: 17, y: 20, n: "Zapfsäulen" }, { x: 42, y: 12, n: "Waschanlage" }, { x: 28, y: 3.5, n: "Lager" }] },
+    // Tankwagen faehrt regelmaessig quer ueber den Platz (Hindernis!)
+    movers: [{ k: "truck", period: 70, delay: 25, speed: 7, w: 9, h: 2.5, color: "#e9ecef", path: [[-8, 30], [56, 30]] }],
   },
 
   // ---------------------------------------------------------------- Autohaus Moll Biberach
@@ -145,11 +155,11 @@ export const MAPS = [
       { n: "Waschplatz", x: 35, y: 26, w: 18, h: 6, f: "a", out: true },
     ],
     floors: [],
-    doors: [[25, 10, 1, 3], [10, 17, 3, 1], [27, 6], [32, 6], [35, 12, 1, 2], [38, 17], [48, 17], [35, 21], [49, 25]],
+    doors: [[25, 10, 1, 3], [10, 17, 3, 1], [27, 6, 2, 1], [32, 6, 2, 1], [35, 12, 1, 2], [38, 17, 2, 1], [48, 17, 2, 1], [35, 21, 1, 2], [49, 25, 2, 1]],
     windows: [[0, 2, 1, 14], [2, 17, 7, 1], [14, 17, 10, 1], [3, 0, 20, 1]],
     props: [
       P("car", 3, 3, 5, 2.2, { color: "#d9dde2" }), P("car", 12, 3, 5, 2.2, { color: "#1f62b8" }), P("car", 4, 9.4, 5, 2.2, { color: "#b31b1b" }), P("car", 14, 9.4, 5, 2.2, { color: "#2a2c30" }),
-      P("desk", 19, 13.6, 4, 1.3, { label: "Empfang" }), P("keybox", 24.1, 14, 0.8, 2, { label: "Schlüssel" }), P("plant", 1.3, 1.3, 0.9, 0.9), P("plant", 23.6, 1.3, 0.9, 0.9), P("sofa", 2, 13.8, 3.4, 1.1),
+      P("desk", 19, 13.6, 4, 1.3, { label: "Empfang" }), P("monitor", 16.4, 14.2, 1.4, 0.8, { label: "Kameras" }), P("keybox", 24.1, 14, 0.8, 2, { label: "Schlüssel" }), P("plant", 1.3, 1.3, 0.9, 0.9), P("plant", 23.6, 1.3, 0.9, 0.9), P("sofa", 2, 13.8, 3.4, 1.1),
       P("desk", 26.4, 1.4, 3, 1.2), P("desk", 31.4, 1.4, 3, 1.2),
       P("coffee", 33.9, 8.2, 0.9, 2, { label: "Kaffee" }), P("sofa", 28.2, 14.8, 4.4, 1.1), P("table2", 29.6, 10.2, 1.6, 1.6), P("plant", 26.2, 15.6, 0.9, 0.9),
       P("lift", 37, 2, 4.2, 6, { color: "#7a8796" }), P("lift", 42.6, 2, 4.2, 6, { color: "#c9ced6" }), P("lift", 48.2, 2, 4.2, 6, { color: "#b31b1b", empty: true }),
@@ -157,7 +167,7 @@ export const MAPS = [
       P("tirerack", 40.4, 18, 3.4, 1.2), P("tirerack", 38.4, 23.6, 5.4, 1.2),
       P("shelf", 45, 19, 1.2, 5, { tall: true }), P("shelf", 51.6, 19, 1.2, 5, { tall: true }), P("counter", 47.2, 21, 3, 1),
       P("car", 3, 20, 2.2, 4.6, { color: "#e9ebee", vert: true }), P("car", 7, 20, 2.2, 4.6, { color: "#3c6e3a", vert: true }), P("car", 11, 20, 2.2, 4.6, { color: "#c9a227", vert: true }),
-      P("car", 15, 20, 2.2, 4.6, { color: "#5a5e66", vert: true }), P("car", 7, 26.4, 2.2, 4.6, { color: "#8a1c1c", vert: true }), P("car", 15, 26.4, 2.2, 4.6, { color: "#1d4fd8", vert: true }),
+      P("car", 15, 20, 2.2, 4.6, { color: "#5a5e66", vert: true }), P("car", 19, 20, 2.2, 4.6, { color: "#8a1c1c", vert: true }), P("car", 23, 20, 2.2, 4.6, { color: "#1d4fd8", vert: true }),
       P("flag", 22, 30.4, 0.6, 0.6), P("flag", 26, 30.4, 0.6, 0.6), P("flag", 30, 30.4, 0.6, 0.6),
       P("washbay", 41, 27, 6, 4.2), P("bin", 37, 30.6, 0.8, 0.8),
     ],
@@ -179,12 +189,17 @@ export const MAPS = [
     spawn: { x: 26, y: 26 },
     fuse: { x: 36.6, y: 10.5, n: "Sicherungskasten" },
     crit: { n: "Alarmanlage geht los!", fixN: "Alarm-Panel", a: { x: 1.8, y: 15.6 }, b: { x: 52.2, y: 15.6 } },
-    hatches: [{ x: 20, y: 6.5, g: 0 }, { x: 50.5, y: 12.4, g: 0 }, { x: 28.5, y: 29.5, g: 1 }, { x: 37.4, y: 20.5, g: 1 }],
+    hatches: [{ x: 20, y: 6.5, g: 0, n: "Showroom" }, { x: 50.5, y: 12.4, g: 0, n: "Werkstatt" }, { x: 28.5, y: 30.5, g: 1, n: "Hof" }, { x: 37.4, y: 20.5, g: 1, n: "Reifenlager" }],
+    hides: [{ x: 44.7, y: 5, n: "Unter der Hebebühne", ex: 44.7, ey: 8.6 }, { x: 42, y: 20.6, n: "Reifenstapel", ex: 40, ey: 21.5 }],
+    zones: [{ x: 40, y: 9, w: 6, h: 4, speed: 0.66, n: "Ölfleck", k: "oil" }],
+    cams: { at: { x: 17.1, y: 15.6 }, list: [{ x: 12, y: 8, n: "Showroom" }, { x: 44, y: 10, n: "Werkstatt" }, { x: 17, y: 27, n: "Hof" }, { x: 30, y: 12, n: "Lounge" }] },
+    // Probefahrt: ein Kunde faehrt quer ueber den Hof in die Waschstrasse
+    movers: [{ k: "car", period: 60, delay: 20, speed: 6, w: 4.6, h: 2.1, color: "#e9ebee", path: [[-6, 27.6], [39, 27.6]] }],
   },
 ];
 
 // ---------------------------------------------------------------- Aufbau: Raster, Kollision, Sicht
-export const VOID = 0, WALL = 1, GLASS = 2;
+export const VOID = 0, WALL = 1, GLASS = 2, SHUT = 5;
 export function buildMap(def) {
   const W = def.w, H = def.h, cells = new Uint8Array(W * H), floor = new Array(W * H).fill(null), room = new Int16Array(W * H).fill(-1);
   const out = new Uint8Array(W * H);
@@ -213,10 +228,20 @@ export function buildMap(def) {
     }
   };
   for (const d of def.doors) carve(d, 3);
+  // Tueren merken (fuer die Tuer-Sabotage): Zellen + angrenzende Raeume
+  const doors = def.doors.map((d, id) => {
+    const [x0, y0, w = 1, h = 1] = d, cells2 = [], rooms = new Set();
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) cells2.push(y * W + x);
+    for (const i of cells2) { const x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const j = (y + dy) * W + x + dx; if (!cells2.includes(j) && cells[j] === 3 && room[j] >= 0) rooms.add(room[j]); } }
+    return { id, x: x0, y: y0, w, h, cells: cells2, rooms: [...rooms] };
+  });
   for (const w of def.windows) carve(w, GLASS);
   for (const f of def.floors || []) for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) if (cells[y * W + x] === 3) floor[y * W + x] = f.f;
-  const m = { def, id: def.id, W, H, cells, floor, room, out, props: def.props, tasks: def.tasks };
-  m.cell = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? VOID : cells[(y | 0) * W + (x | 0)];
+  const shut = new Uint8Array(W * H);
+  const m = { def, id: def.id, W, H, cells, floor, room, out, props: def.props, tasks: def.tasks, doors, shut, closed: [] };
+  m.cell = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return VOID; const i = (y | 0) * W + (x | 0); return shut[i] ? SHUT : cells[i]; };
+  // verschlossene Tueren setzen (Liste von Tuer-IDs)
+  m.setClosed = (ids) => { shut.fill(0); m.closed = ids || []; for (const id of m.closed) { const d = doors[id]; if (d) for (const i of d.cells) shut[i] = 1; } };
   m.walkCell = (x, y) => m.cell(x, y) === 3;
   m.roomAt = (x, y) => { const xi = x | 0, yi = y | 0; if (xi < 0 || yi < 0 || xi >= W || yi >= H) return null; const r = room[yi * W + xi]; return r >= 0 ? def.rooms[r] : null; };
   return m;
@@ -231,10 +256,45 @@ export function blocked(m, x, y, r = 0.3) {
   }
   for (const p of m.props) {
     if (!p.solid) continue;
-    const cx = Math.max(p.x, Math.min(x, p.x + p.w)), cy = Math.max(p.y, Math.min(y, p.y + p.h));
+    const b = p.hit || { x: p.x + 0.06, y: p.y + 0.06, w: p.w - 0.12, h: p.h - 0.12 };
+    const cx = Math.max(b.x, Math.min(x, b.x + b.w)), cy = Math.max(b.y, Math.min(y, b.y + b.h));
     if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) return true;
   }
+  if (m.movers) for (const v of m.movers) if (v.on && hitMover(v, x, y, r)) return true;
   return false;
+}
+// Kreis gegen gedrehtes Rechteck (Fahrzeug)
+function hitMover(v, x, y, r) {
+  if (v.k === "crowd") { for (const q of v.people) if ((x - q.x) ** 2 + (y - q.y) ** 2 < (r + 0.25) ** 2) return true; return false; }
+  const c = Math.cos(-v.a), s = Math.sin(-v.a), lx = (x - v.x) * c - (y - v.y) * s, ly = (x - v.x) * s + (y - v.y) * c;
+  const qx = Math.max(-v.w / 2, Math.min(lx, v.w / 2)), qy = Math.max(-v.h / 2, Math.min(ly, v.h / 2));
+  return (lx - qx) ** 2 + (ly - qy) ** 2 < r * r;
+}
+// Bewegliche Hindernisse (Tankwagen, Probefahrt, Kunden) - rein aus der Spielzeit berechnet, damit alle Handys dasselbe sehen
+export function updateMovers(m, t) {
+  const defs = m.def.movers || [];
+  m.movers ||= defs.map(d => ({ ...d, on: false, x: 0, y: 0, a: 0, people: [] }));
+  defs.forEach((d, k) => {
+    const v = m.movers[k], P2 = d.path;
+    let L = 0; const seg = []; for (let i = 0; i < P2.length - 1; i++) { const l = Math.hypot(P2[i + 1][0] - P2[i][0], P2[i + 1][1] - P2[i][1]); seg.push(l); L += l; }
+    const dur = L / d.speed, tt = t - (d.delay || 0);
+    const at = (u) => { let rest = Math.max(0, Math.min(L, u * d.speed)); for (let i = 0; i < seg.length; i++) { if (rest <= seg[i] || i === seg.length - 1) { const k2 = seg[i] ? Math.min(1, rest / seg[i]) : 0; return [P2[i][0] + (P2[i + 1][0] - P2[i][0]) * k2, P2[i][1] + (P2[i + 1][1] - P2[i][1]) * k2, Math.atan2(P2[i + 1][1] - P2[i][1], P2[i + 1][0] - P2[i][0])]; } rest -= seg[i]; } return [P2[0][0], P2[0][1], 0]; };
+    if (tt < 0) { v.on = false; return; }
+    const u = tt % d.period;
+    if (d.k === "crowd") {
+      v.people = [];
+      for (let i = 0; i < d.n; i++) { const ui = u - i * 1.4; if (ui < 0 || ui > dur) continue; const [x, y, a] = at(ui); v.people.push({ x: x + (i % 2 ? 0.45 : -0.45), y: y + (i % 3) * 0.3, a, i }); }
+      v.on = v.people.length > 0; return;
+    }
+    v.on = u <= dur;
+    if (v.on) { const [x, y, a] = at(u); v.x = x; v.y = y; v.a = a; v.left = dur - u; }
+  });
+  return m.movers;
+}
+// Bodenzonen (nass, Oel): Tempo-Faktor
+export function speedAt(m, x, y) {
+  for (const z of m.def.zones || []) if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return z.speed;
+  return 1;
 }
 // Bewegung mit Gleiten an Waenden
 export function moveCircle(m, x, y, dx, dy, r = 0.3) {
@@ -249,7 +309,7 @@ export function moveCircle(m, x, y, dx, dy, r = 0.3) {
 // Sichtlinie (Waende blockieren, Glas nicht)
 export function lineOfSight(m, x0, y0, x1, y1) {
   const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 0.25);
-  for (let i = 1; i < n; i++) { const t = i / n, c = m.cell(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t); if (c === WALL || c === VOID) return false; }
+  for (let i = 1; i < n; i++) { const t = i / n, c = m.cell(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t); if (c === WALL || c === VOID || c === SHUT) return false; }
   return true;
 }
 // Sichtfeld als Polygon (fuer die Dunkelheit auf dem Handy)
@@ -258,7 +318,7 @@ export function visPoly(m, x, y, R, rays = 160) {
   for (let k = 0; k < rays; k++) {
     const a = k / rays * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
     let d = 0;
-    while (d < R) { d += 0.09; const c = m.cell(x + ca * d, y + sa * d); if (c === WALL || c === VOID) { d += 0.8; break; } } // Wand selbst noch zeigen
+    while (d < R) { d += 0.09; const c = m.cell(x + ca * d, y + sa * d); if (c === WALL || c === VOID || c === SHUT) { d += c === SHUT ? 0.25 : 0.8; break; } } // Wand selbst noch zeigen
     d = Math.min(d, R);
     pts.push(x + ca * d, y + sa * d);
   }
@@ -279,7 +339,7 @@ const PROP_TEX = {
   playpit: "ballpit", kiosk: "kiosk", counter: "counter", desk: "desk", safe: "safe", locker: "lockers", toilet: "toilet",
   pump: "pump", air: "airstation", vacuum: "vacuum", brush: "washbrush", pricesign: "pricesign", panel: "terminal", shelf: "shelf", bakery: "bakery",
   pfand: "pfand", pallet: "pallet", bin: "bin", tirerack: "tirerack", diag: "diag", oil: "oildrums", keybox: "keybox", hedge: "hedge",
-  boxes: "boxes", coldroom: "coldroom", register: "terminal", friesout: "fryer", lift: "lift",
+  boxes: "boxes", coldroom: "coldroom", register: "terminal", friesout: "fryer", lift: "lift", monitor: "diag",
 };
 const CARS = [["car_white", "#e9ebee"], ["car_silver", "#c9ced6"], ["car_blue", "#1f62b8"], ["car_red", "#b31b1b"], ["car_black", "#2a2c30"], ["car_green", "#3c6e3a"]];
 function carFor(col = "#999999") {
@@ -347,6 +407,7 @@ export function renderMap(m, S = 32, A = null) {
     if (w(x - 1, y)) { sh(x * S, 0, x * S + S * 0.4, 0); g.fillRect(x * S, y * S, S * 0.4, S); }
     if (w(x + 1, y)) { sh(x * S + S, 0, x * S + S * 0.6, 0); g.fillRect(x * S + S * 0.6, y * S, S * 0.4, S); }
   }
+  drawZones(g, m, S);
   // Moebel (mit Schlagschatten)
   for (const p of m.props) drawProp(g, p, S, m);
   // Dach der Tankstelle (nur Kante, sonst sieht man nichts)
@@ -394,6 +455,7 @@ function renderReal(m, S, A, cv, g) {
     if (w(x - 1, y)) { sh(x * S, 0, x * S + S * 0.5, 0, 0.22); g.fillRect(x * S, y * S, S * 0.5, S); }
     if (w(x + 1, y)) { sh(x * S + S, 0, x * S + S * 0.5, 0, 0.22); g.fillRect(x * S + S * 0.5, y * S, S * 0.5, S); }
   }
+  drawZones(g, m, S);
   for (const p of m.props) drawPropReal(g, p, S, A, m);
   if (m.def.canopy) { const c = m.def.canopy; g.fillStyle = "rgba(255,255,255,.06)"; rr(g, c.x * S, c.y * S, c.w * S, c.h * S, S * 0.3); g.fill(); g.strokeStyle = "rgba(226,0,26,.9)"; g.lineWidth = S * 0.18; g.stroke(); }
   // Waende: Oberseite mit Textur, Vorderseite als helle Wandflaeche
@@ -422,12 +484,30 @@ function renderReal(m, S, A, cv, g) {
   return cv;
 }
 // Foto in die Moebelflaeche einpassen: Seitenverhaeltnis bleibt grob erhalten, bis 30 % Strecken erlaubt
+function drawZones(g, m, S) {
+  for (const z of m.def.zones || []) {
+    const R2 = rnd(Math.round(z.x * 7 + z.y));
+    for (let i = 0; i < 7; i++) {
+      const cx = (z.x + R2() * z.w) * S, cy = (z.y + R2() * z.h) * S, rx = (0.6 + R2() * 1.1) * S, ry = (0.4 + R2() * 0.7) * S;
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rx);
+      if (z.k === "oil") { gr.addColorStop(0, "rgba(10,8,6,.55)"); gr.addColorStop(0.7, "rgba(40,30,60,.35)"); gr.addColorStop(1, "rgba(0,0,0,0)"); }
+      else { gr.addColorStop(0, "rgba(170,215,255,.38)"); gr.addColorStop(0.8, "rgba(140,190,240,.2)"); gr.addColorStop(1, "rgba(140,190,240,0)"); }
+      g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, rx, ry, R2() * 3, 0, 7); g.fill();
+    }
+    // Warnschild
+    const x = (z.x + z.w - 0.7) * S, y = (z.y + 0.6) * S;
+    g.fillStyle = "#f2c230"; g.beginPath(); g.moveTo(x, y - S * 0.35); g.lineTo(x + S * 0.32, y + S * 0.25); g.lineTo(x - S * 0.32, y + S * 0.25); g.closePath(); g.fill();
+    g.fillStyle = "#222"; g.font = "900 " + (S * 0.32) + "px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("!", x, y + S * 0.03);
+  }
+}
 function drawImgFit(g, im, X, Y, W, H, rot) {
   const iw = rot ? im.height : im.width, ih = rot ? im.width : im.height, k = Math.min(W / iw, H / ih);
   const sx = Math.min(W / iw, k * 1.3) * 1.03, sy = Math.min(H / ih, k * 1.3) * 1.03;
   g.save(); g.translate(X + W / 2, Y + H / 2); if (rot) g.rotate(Math.PI / 2);
   const ax = rot ? sy : sx, ay = rot ? sx : sy;
   g.drawImage(im, -im.width * ax / 2, -im.height * ay / 2, im.width * ax, im.height * ay); g.restore();
+  const dw = (rot ? im.height * ay : im.width * ax), dh = (rot ? im.width * ax : im.height * ay);
+  return { x: X + W / 2 - dw / 2, y: Y + H / 2 - dh / 2, w: dw, h: dh };
 }
 function drawPropReal(g, p, S, A, m) {
   const X = p.x * S, Y = p.y * S, W = p.w * S, H = p.h * S;
@@ -437,7 +517,9 @@ function drawPropReal(g, p, S, A, m) {
   const round = p.k === "plant" || p.k === "bin" || p.k === "safe";
   const rot = !round && ((H > W * 1.15) !== (im.height > im.width * 1.15));
   g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = S * 0.25; g.shadowOffsetX = S * 0.06; g.shadowOffsetY = S * 0.12;
-  drawImgFit(g, im, X, Y, W, H, rot);
+  const bb = drawImgFit(g, im, X, Y, W, H, rot);
+  // Kollision = sichtbare Groesse (minus ein Hauch), damit man nirgends an Unsichtbarem haengen bleibt
+  if (p.solid && bb) { const sh = 0.07; p.hit = { x: bb.x / S + sh, y: bb.y / S + sh, w: Math.max(0.2, bb.w / S - 2 * sh), h: Math.max(0.2, bb.h / S - 2 * sh) }; }
   if (p.k === "lift" && !p.empty) { const c = A.prop[carFor(p.color)]; if (c) drawImgFit(g, c, X + S * 0.5, Y + S * 0.3, W - S, H - S * 0.6, H > W); }
   g.restore();
   if (p.label) { g.font = "900 " + (S * 0.3) + "px Nunito, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "bottom"; g.lineWidth = S * 0.09; g.strokeStyle = "rgba(0,0,0,.7)"; g.lineJoin = "round"; g.strokeText(p.label, X + W / 2, Y - S * 0.05); g.fillStyle = "#fff"; g.fillText(p.label, X + W / 2, Y - S * 0.05); }
@@ -472,7 +554,7 @@ const PROP_COL = {
   counter: "#d43a2a", friesout: "#c3cad1", drinks: "#3a3f48", icemachine: "#e8edf1", kiosk: "#2b2d31", table: "#7d5634", booth: "#a8322a",
   plant: "#3f8a3a", playpit: "#f2c230", slide: "#3f8fd6", coffee: "#3a2a20", vitrine: "#dfe8ee", sofa: "#6b3f2a", table2: "#7d5634", register: "#3a3f48",
   bakery: "#c98a3e", pfand: "#2f7a4a", pallet: "#b8935e", car: "#999", brush: "#3f8fd6", panel: "#3a3f48", pump: "#e9ecef", pillar: "#d0d4d8",
-  air: "#2d6cdf", vacuum: "#e2001a", pricesign: "#1d2433", bin: "#3a3f48", hedge: "#3f7a30", keybox: "#5a5e66", lift: "#f2c230", diag: "#2b2d31",
+  monitor: "#1d2433", air: "#2d6cdf", vacuum: "#e2001a", pricesign: "#1d2433", bin: "#3a3f48", hedge: "#3f7a30", keybox: "#5a5e66", lift: "#f2c230", diag: "#2b2d31",
   oil: "#c98a3e", tirerack: "#3a3f48", flag: "#1f62b8", washbay: "#3f8fd6",
 };
 function drawProp(g, p, S, m) {
@@ -507,7 +589,7 @@ function drawProp(g, p, S, m) {
     case "pillar": { g.fillStyle = "#e2001a"; g.beginPath(); g.arc(X + W / 2, Y + H / 2, W / 2, 0, 7); g.fill(); break; }
     default: box(col);
   }
-  const icons = { grill: "🔥", fryer: "🍟", prep: "🍔", toaster: "🍞", sink: "🚰", fridge: "🧊", coldroom: "❄️", safe: "🔒", toilet: "🚽", drinks: "🥤", icemachine: "🍦", kiosk: "🖥️", coffee: "☕", vitrine: "🍰", register: "💶", bakery: "🥐", pfand: "🍾", panel: "🧼", air: "🛞", vacuum: "🧹", pricesign: "⛽", bin: "🗑️", bin3: "♻️", keybox: "🔑", diag: "💻", oil: "🛢️", desk: "📄", boxes: "📦", pallet: "📦", friesout: "🍟", locker: "👕", brush: "🫧" };
+  const icons = { monitor: "📹", grill: "🔥", fryer: "🍟", prep: "🍔", toaster: "🍞", sink: "🚰", fridge: "🧊", coldroom: "❄️", safe: "🔒", toilet: "🚽", drinks: "🥤", icemachine: "🍦", kiosk: "🖥️", coffee: "☕", vitrine: "🍰", register: "💶", bakery: "🥐", pfand: "🍾", panel: "🧼", air: "🛞", vacuum: "🧹", pricesign: "⛽", bin: "🗑️", bin3: "♻️", keybox: "🔑", diag: "💻", oil: "🛢️", desk: "📄", boxes: "📦", pallet: "📦", friesout: "🍟", locker: "👕", brush: "🫧" };
   if (icons[p.k]) icon(icons[p.k], Math.min(0.75, Math.min(p.w, p.h) * 0.62));
   if (p.label) { g.font = `900 ${S * 0.34}px Nunito, Arial, sans-serif`; g.textAlign = "center"; g.textBaseline = "bottom"; g.lineWidth = S * 0.1; g.strokeStyle = "rgba(0,0,0,.65)"; g.lineJoin = "round"; g.strokeText(p.label, X + W / 2, Y - S * 0.06); g.fillStyle = "#fff"; g.fillText(p.label, X + W / 2, Y - S * 0.06); }
 }

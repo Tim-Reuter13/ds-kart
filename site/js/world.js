@@ -364,9 +364,25 @@ export function buildWorld(scene, track, data, extra, quality) {
     const geo = new THREE.BufferGeometry();
     const nx = TR.nx, nz = TR.nz;
     const pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2);
+    // Gelaende unter und neben der Strasse sicher absenken: lag es nur ein paar cm darunter, flackerte es
+    // aus der Entfernung durch den Asphalt (Tiefenpuffer zu ungenau) bzw. stach in Kurven/Kuppen durch.
+    const CELL = 12, hash = new Map(), keyOf = (x, z) => Math.floor(x / CELL) + "," + Math.floor(z / CELL);
+    for (let i = 0; i < track.n; i++) { const k = keyOf(track.px[i], track.pz[i]); (hash.get(k) || hash.set(k, []).get(k)).push(i); }
+    const reach = track.half + 3.4 + 2.0;
+    const roadFloor = (x, z) => {
+      let best = 1e9, bh = 0;
+      const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of hash.get((cx + a) + "," + (cz + b)) || []) {
+        const j = (i + 1) % track.n, ax = track.px[i], az = track.pz[i], dx = track.px[j] - ax, dz = track.pz[j] - az, L2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), qx = ax + dx * t, qz = az + dz * t, d = Math.hypot(x - qx, z - qz);
+        if (d < best) { best = d; bh = track.h[i] + (track.h[j] - track.h[i]) * t; }
+      }
+      return best < reach ? bh - 0.25 - Math.max(0, best - track.half - 3.4) * 0.15 : null;
+    };
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const k = j * nx + i;
-      pos.set([TR.x0 + i * TR.step, TR.h[k], TR.z0 + j * TR.step], k * 3);
+      const k = j * nx + i, x = TR.x0 + i * TR.step, z = TR.z0 + j * TR.step;
+      const cap = roadFloor(x, z);
+      pos.set([x, cap === null ? TR.h[k] : Math.min(TR.h[k], cap), z], k * 3);
       uv.set([i / (nx - 1), 1 - j / (nz - 1)], k * 2);
     }
     const idx = [];
@@ -403,7 +419,7 @@ export function buildWorld(scene, track, data, extra, quality) {
   const bandW = 3.4;
   const bandMat = lam("#ffffff", { map: isDirt ? T.sand() : T.pavement(), ...po(6) });
   for (const side of [-1, 1]) {
-    const g = ribbon(line, 1, hs, { closed: true, vScale: 0.3, dy: side ? 0.16 : 0.16, from: side > 0 ? half : -half - bandW, to: side > 0 ? half + bandW : -half });
+    const g = ribbon(line, 1, hs, { closed: true, vScale: 0.3, dy: 0.17, from: side > 0 ? half + 0.12 : -half - bandW, to: side > 0 ? half + bandW : -half - 0.12 });
     const m = new THREE.Mesh(g, bandMat); m.renderOrder = 3; m.receiveShadow = true; group.add(m);
     if (!isDirt) { // Bordstein
       const curb = new THREE.Mesh(wall(line, side * (half + 0.02), hs, 0.08, 0.18), lam("#dad6cc", { side: THREE.DoubleSide }));

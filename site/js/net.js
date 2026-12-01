@@ -154,7 +154,7 @@ export class Net {
           this.phones.set(id, ph);
         }
         const old = ph.link;
-        ph.link = link; ph.via = link.kind; ph.name = String(m.name || "Handy").slice(0, 14); ph.lastSeen = performance.now(); ph.online = true;
+        ph.link = link; ph.via = link.kind; ph.name = String(m.name || "Handy").slice(0, 14); ph.lastSeen = performance.now(); ph.online = true; ph.pg = m.pg || "";
         ph.seq = -1; // Handy zaehlt nach (Neu-)Verbindung wieder von vorn
         if (old && old !== link) old.close();
         this.send(ph.id, { t: "welcome", id: ph.id, token: ph.token, via: link.kind });
@@ -184,6 +184,17 @@ export class Net {
       if (ph && ph.link === link && ph.online) { ph.online = false; ph.state = {}; this.emit("leave", ph.id); }
     };
     return { data, close };
+  }
+
+  // Lokaler Spieler auf demselben Geraet (Handy macht die Lobby auf und spielt selbst mit).
+  // onMsg bekommt alles, was der "PC" an dieses Handy schickt; zurueck gibt es { send(m) }.
+  localLink(name, token, onMsg) {
+    const link = { kind: "local", open: true, send: (m) => setTimeout(() => onMsg(m), 0) };
+    const h = this.handler(link);
+    const client = { kind: "local", open: true, send: (m) => setTimeout(() => h.data(m), 0) };
+    h.data({ t: "hello", name, token });
+    setInterval(() => h.data({ t: "p", n: Date.now() }), 1000); // Lebenszeichen
+    return client;
   }
 
   // Handys ohne Lebenszeichen als getrennt markieren (sie schicken 10x pro Sekunde ihren Zustand)

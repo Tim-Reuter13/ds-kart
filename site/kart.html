@@ -16,6 +16,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d1320;color:#fff;fon
 #hud{pointer-events:none}
 #ttHome{position:fixed;left:14px;top:12px;z-index:70;font:800 15px Arial,sans-serif;color:#fff;text-decoration:none;background:rgba(10,16,34,.62);padding:7px 13px;border-radius:20px;border:2px solid rgba(255,255,255,.25);display:none}
 body.inmenu #ttHome{display:block}
+#kidBtn{position:fixed;left:150px;top:12px;z-index:70;font:800 15px Arial,sans-serif;color:#fff;background:rgba(10,16,34,.62);padding:7px 13px;border-radius:20px;border:2px solid rgba(255,255,255,.25);display:none;cursor:pointer}
+body.inmenu #kidBtn{display:block}
+#kidBtn.on{background:#2e8b57;border-color:#6aff7a}
 #notice{position:fixed;left:50%;top:14px;transform:translate(-50%,-160%);max-width:min(900px,94vw);background:rgba(12,18,36,.94);border:2px solid #ffd23a;border-radius:14px;padding:12px 18px;font:600 17px/1.45 Arial,sans-serif;color:#fff;z-index:90;transition:transform .35s;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #notice.on{transform:translate(-50%,0)}
 #fps{position:fixed;left:50%;top:6px;transform:translateX(-50%);background:rgba(0,0,0,.62);color:#e8eef4;font:12px/1.35 Consolas,monospace;padding:5px 10px;border-radius:8px;z-index:80;pointer-events:none;text-align:center;display:none}
@@ -147,6 +150,7 @@ kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-size:12px;
 <canvas id="hud"></canvas>
 
 <a id="ttHome" href="./" title="Zurück zu Timtendo">🏠 Timtendo</a>
+<button id="kidBtn" title="Kindermodus an/aus">👶 Kindermodus: aus</button>
 <div class="screen on" id="s-title">
   <div class="bg"></div><div class="shade"></div>
   <div class="logoWrap"><img id="logoImg" src="img/logo.png" alt="DS-Kart – Danke Sonja Kart"><div class="splash" id="splash">V2 Performance Update</div></div>
@@ -216,7 +220,7 @@ kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-size:12px;
     <div class="label">Grafik</div><div class="row" id="sQ"></div>
     <div class="label">Musik</div><div class="row"><input type="range" id="sMus" min="0" max="100" style="width:280px"></div>
     <div class="label">Effekte &amp; Stimmen</div><div class="row"><input type="range" id="sSfx" min="0" max="100" style="width:280px"></div>
-    <div class="label">Sonstiges</div><div class="row"><button class="btn" id="sTest">Test</button><button class="btn" id="sFps">FPS-Anzeige</button></div>
+    <div class="label">Sonstiges</div><div class="row"><button class="btn" id="sTest">👶 Kindermodus</button><button class="btn" id="sFps">FPS-Anzeige</button></div>
     <div class="small" id="sGpu" style="margin-top:8px;opacity:.75"></div>
   </div>
   <div style="margin-top:16px"><button class="btn" id="sBack">◀ Zurück</button></div>
@@ -234,6 +238,8 @@ kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-size:12px;
 <div class="screen" id="pause">
   <h2>Pause</h2>
   <div class="row" id="pauseBtns"></div>
+  <div class="panel" style="margin-top:18px;display:flex;gap:16px;align-items:center"><div id="pauseQr" style="background:#fff;border-radius:10px;padding:6px;width:120px;height:120px"></div>
+    <div><div class="label" style="margin:0">📱 Handy (wieder) verbinden</div><div class="small">QR scannen – wer rausgeflogen ist, kommt automatisch auf seinen Platz zurück.<br>Neue Spieler fahren ab dem nächsten Rennen mit.</div><div class="code" id="pauseCode" style="font-size:36px"></div></div></div>
 </div>
 
 <div id="netst"></div>

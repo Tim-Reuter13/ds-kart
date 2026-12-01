@@ -41,6 +41,7 @@ body.light #bgimg{filter:blur(16px) brightness(1.15) saturate(.7);opacity:.45}
 .rb .c{width:70px;height:70px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:30px;transition:transform .15s}
 .rb.sel .c{outline:4px solid var(--glow);outline-offset:4px;transform:scale(1.08)}
 .rb.sel{color:var(--txt)}
+.rb.kid .c{background:#2e8b57;border-color:#6aff7a}
 #foot{display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--line);margin:0 42px;padding:12px 4px 18px;color:var(--dim);font-weight:800;font-size:16px}
 #foot b{color:var(--txt)}
 .key{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:var(--txt);color:var(--bg1);font-weight:900;margin:0 6px 0 16px;font-size:14px;padding:0 6px}
@@ -60,6 +61,12 @@ body.light #bgimg{filter:blur(16px) brightness(1.15) saturate(.7);opacity:.45}
 #modal h3{font-family:"Lilita One",sans-serif;font-size:32px;margin:0 0 12px;color:var(--glow)}
 #modal li{margin:6px 0;font-weight:700}
 #modal .close{margin-top:18px;font-family:"Lilita One",sans-serif;font-size:22px;border:0;border-radius:14px;padding:10px 22px;background:var(--acc);color:#fff;cursor:pointer}
+#phones{position:fixed;left:42px;bottom:66px;display:flex;gap:10px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:8px 12px 8px 8px;z-index:3;backdrop-filter:blur(6px)}
+#hqr{width:78px;height:78px;background:#fff;border-radius:8px;padding:4px}#hqr svg{width:100%;height:100%}
+#phones b{font-family:"Lilita One",sans-serif;font-weight:400;font-size:18px}
+#hcode{font-family:"Lilita One",sans-serif;font-size:26px;letter-spacing:4px;color:var(--glow)}
+#hcount{font-size:12px;color:var(--dim);font-weight:800;max-width:170px}
+@media (max-width:700px){#phones{display:none}}
 #sleep{position:fixed;inset:0;background:#000;z-index:30;display:none;align-items:center;justify-content:center;color:#333;font-weight:800}
 #sleep.on{display:flex}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:25}
@@ -91,6 +98,7 @@ body.light #bgimg{filter:blur(16px) brightness(1.15) saturate(.7);opacity:.45}
 
 <div id="modal"><div class="box" id="mbox"></div></div>
 <div id="sleep">Timtendo schläft – drück irgendwas</div>
+<div id="phones" title="Handys verbinden"><div id="hqr"></div><div><b>📱 Handys</b><div id="hcode">····</div><div id="hcount">Scannen = verbunden für alle Spiele</div></div></div>
 <div id="fade"></div>
 
 <script>
@@ -107,6 +115,7 @@ const BTNS = [
   { ic: "📱", name: "Controller", act: ctrlHelp },
   { ic: "🎨", name: "Hell/Dunkel", act: () => { document.body.classList.toggle("light"); try { localStorage.setItem("tt_light", document.body.classList.contains("light") ? "1" : "0"); } catch (e) {} } },
   { ic: "🔊", name: "Ton", act: () => { sound = !sound; try { localStorage.setItem("tt_sound", sound ? "1" : "0"); } catch (e) {} renderBottom(); blip(880); } },
+  { ic: "👶", name: "Kindermodus", act: () => { const on = localStorage.getItem("dskart_family") !== "1"; try { localStorage.setItem("dskart_family", on ? "1" : "0"); } catch (e) {} renderBottom(); blip(on ? 990 : 440); modal(`<h3>👶 Kindermodus ${on ? "an" : "aus"}</h3><p>${on ? "DS-Kart ohne Vape, Kippen und Alkohol – stattdessen Seifenblasen, Lollis und Saftboxen." : "DS-Kart wieder im normalen Modus."}</p>`); } },
   { ic: "⏻", name: "Ausschalten", act: () => { $("#sleep").classList.add("on"); } },
 ];
 let sel = { row: 0, i: 0 }, sound = true, booted = false;
@@ -177,7 +186,8 @@ function renderRow() {
   });
 }
 function renderBottom() {
-  $("#bottom").innerHTML = BTNS.map((b, i) => `<div class="rb" data-i="${i}"><div class="c">${b.ic === "🔊" && !sound ? "🔇" : b.ic}</div>${b.name}</div>`).join("");
+  const kid = localStorage.getItem("dskart_family") === "1";
+  $("#bottom").innerHTML = BTNS.map((b, i) => `<div class="rb${b.ic === "👶" && kid ? " kid" : ""}" data-i="${i}"><div class="c">${b.ic === "🔊" && !sound ? "🔇" : b.ic}</div>${b.name}${b.ic === "👶" ? (kid ? " ✓" : "") : ""}</div>`).join("");
   document.querySelectorAll(".rb").forEach(el => {
     el.addEventListener("mouseenter", () => { sel = { row: 1, i: +el.dataset.i }; update(); });
     el.addEventListener("click", () => { sel = { row: 1, i: +el.dataset.i }; update(); BTNS[sel.i].act(); });
@@ -199,8 +209,16 @@ function launch() {
   try { localStorage.setItem("tt_last", String(sel.i)); } catch (e) {}
   tone(784, 0.08); tone(1175, 0.16, 0.07);
   $("#fade").classList.add("on");
+  if (window.ttBeforeLaunch) window.ttBeforeLaunch(gm.id); // verbundene Handys springen mit ins Spiel
   setTimeout(() => { location.href = gm.url; }, 380);
 }
+// Fernbedienung vom Handy
+window.ttNav = (k) => {
+  if (!booted) { wake(); return; }
+  if ($("#sleep").classList.contains("on")) { $("#sleep").classList.remove("on"); return; }
+  if (k === "left") move(-1, 0); else if (k === "right") move(1, 0); else if (k === "up") move(0, -1); else if (k === "down") move(0, 1);
+  else if (k === "ok") ok(); else if (k === "back") closeModal();
+};
 function modal(html) { $("#mbox").innerHTML = html + `<div><button class="close" id="mclose">OK</button></div>`; $("#modal").classList.add("on"); $("#mclose").onclick = closeModal; }
 function closeModal() { $("#modal").classList.remove("on"); }
 function news() {
@@ -273,6 +291,26 @@ renderRow(); renderBottom();
 if (sessionStorage.getItem("tt_booted")) { booted = true; $("#boot").classList.add("off"); $("#home").classList.add("on"); }
 else setTimeout(() => sessionStorage.setItem("tt_booted", "1"), 100);
 addEventListener("pageshow", () => $("#fade").classList.remove("on"));
+</script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="js/mqttlite.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module">
+// Handys einmal hier verbinden -> sie wechseln automatisch mit ins Spiel (gleicher Raum-Code fuer alle Seiten)
+import { Net } from "./js/net.js";
+const $ = (s) => document.querySelector(s);
+const net = new Net({ key: "tt_code" });
+const count = () => { const n = net.phoneIds().length, names = net.phoneIds().map(id => net.phone(id).name).join(", "); $("#hcount").textContent = n ? n + " verbunden: " + names : "Scannen = verbunden für alle Spiele"; };
+net.on("ready", (code) => {
+  $("#hcode").textContent = code;
+  try { const q = qrcode(0, "M"); q.addData(net.joinUrl("hub.html")); q.make(); $("#hqr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); } catch (e) {}
+});
+let leaving = false;
+net.on("join", (id) => { const pg = net.phone(id).pg; if (pg && pg !== "hub" && !leaving) net.send(id, { t: "go", game: "hub" }); count(); });
+net.on("leave", count);
+net.on("msg", (id, m) => { if (m.t === "nav" && window.ttNav) window.ttNav(m.k); });
+net.start();
+window.ttBeforeLaunch = (game) => { leaving = true; net.broadcast({ t: "go", game }); };
 </script>
 </body>
 </html>
