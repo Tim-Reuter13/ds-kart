@@ -42,6 +42,7 @@ const GPU = (() => {
 })();
 const gpuShort = GPU.replace(/^ANGLE \(/, "").replace(/\(0x[0-9a-f]+\)|Direct3D.*$|vs_\d.*$|, D3D\d+.*$/gi, "").replace(/\s+/g, " ").replace(/,\s*$/, "").trim();
 const SOFTWARE = /swiftshader|llvmpipe|software|basic render|microsoft basic/i.test(GPU);
+const DESKTOP_POINTER = matchMedia("(pointer:fine)").matches;
 const ONBOARD = !SOFTWARE && /intel|uhd graphics|iris|radeon\(tm\) graphics|radeon graphics|vega \d/i.test(GPU) && !/nvidia|geforce|rtx|gtx|radeon rx|arc a/i.test(GPU);
 function notice(html, ms = 6000) {
   let n = document.querySelector("#notice");
@@ -51,8 +52,8 @@ function notice(html, ms = 6000) {
 }
 if (SOFTWARE) {
   if (pipeline.level !== "low") pipeline.setLevel("low");
-  addEventListener("load", () => notice(`⚠️ <b>Der Browser rechnet ohne Grafikkarte</b> (${gpuShort || "Software"}) – deshalb ruckelt es.<br>Chrome: Einstellungen → System → „Grafikbeschleunigung verwenden, wenn verfügbar“ einschalten und Chrome neu starten.`, 0));
-} else if (ONBOARD) {
+  if (DESKTOP_POINTER) addEventListener("load", () => notice(`⚠️ <b>Der Browser rechnet ohne Grafikkarte</b> (${gpuShort || "Software"}) – deshalb ruckelt es.<br>Chrome: Einstellungen → System → „Grafikbeschleunigung verwenden, wenn verfügbar“ einschalten und Chrome neu starten.`, 0));
+} else if (ONBOARD && DESKTOP_POINTER) {
   addEventListener("load", () => notice(`⚠️ <b>Chrome nutzt die Onboard-Grafik</b> (${gpuShort}).<br>Hat der PC eine NVIDIA/AMD-Karte? Bildschirm an die Grafikkarte anstecken (nicht ans Mainboard) und in Windows: Einstellungen → System → Anzeige → Grafik → Chrome → „Hohe Leistung“.`, 0));
 }
 // Automatisch eine Grafikstufe runter, wenn es trotz kleinster Aufloesung ruckelt
@@ -451,7 +452,13 @@ addEventListener("keydown", (e) => {
 });
 $("#gl").addEventListener("click", () => { if (state.race && state.race.replay) state.race.skipReplay(); });
 addEventListener("keydown", (e) => { if ((e.code === "Space" || e.code === "Enter") && state.race && state.race.replay) state.race.skipReplay(); });
-$("#s-title").addEventListener("click", () => { audio.ensure(); net.start(); show("lobby"); renderLobby(); });
+$("#s-title").addEventListener("click", (event) => {
+  if (event.target.closest("a")) return;
+  audio.ensure();
+  net.start();
+  show("lobby");
+  renderLobby();
+});
 
 audioUI = initAudioUI({ audio, net, show: (id) => { show(id); if (id === "lobby") renderLobby(); } });
 

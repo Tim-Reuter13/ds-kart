@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DS-Kart</title>
 <meta name="description" content="DS-Kart – Danke Sonja Kart. Fun-Racer mit Schemmerhofen, Mäcces Biberach und dem Alberweiler Baggersee. Handys sind die Controller.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -158,6 +158,28 @@ table.res td.pl{font-family:"Lilita One",sans-serif;font-size:30px;width:60px}
 @media (max-height:860px){table.res td{padding:4px 12px;font-size:17px}table.res td.pl{font-size:22px}#awards{margin-top:8px;gap:6px}#awards .aw{padding:4px 10px;min-width:150px}#awards .aw .k{font-size:16px}#s-results h2{font-size:34px;margin-bottom:8px}}
 .hint{font-size:14px;color:#c9d6ea;margin-top:14px;text-align:center;max-width:900px}
 kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-size:12px;font-weight:700}
+#phoneStart{display:none}
+@media (max-width:700px), (pointer:coarse) and (max-height:540px){
+  #s-title{
+    padding:calc(58px + env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));
+    justify-content:safe center;
+    gap:12px;
+    overflow:auto;
+  }
+  #logoImg{max-height:34dvh;width:min(78vw,480px);object-fit:contain}
+  .splash{right:0;bottom:0;font-size:clamp(16px,4vw,24px)}
+  #phoneStart{display:block;min-height:44px;background:var(--y);color:#3a1a05;text-decoration:none;text-align:center}
+  #s-title .blink{position:relative!important;bottom:auto;left:auto;transform:none;font-size:18px}
+  #s-title .credit{position:relative!important;bottom:auto}
+  #ttHome,#kidBtn{top:calc(8px + env(safe-area-inset-top));padding:7px 9px;font-size:13px}
+  #ttHome{left:max(8px,env(safe-area-inset-left))}
+  #kidBtn{left:calc(120px + env(safe-area-inset-left))}
+  #s-lobby{padding:68px 12px 92px}
+  #join{max-width:100%;padding:10px;gap:10px}
+  #qr{width:88px;height:88px;flex-shrink:0}
+  #s-lobby .slots{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #s-lobby .actions{flex-wrap:wrap;justify-content:center}
+}
 </style>
 </head>
 <body class="inmenu">
@@ -171,6 +193,7 @@ kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-size:12px;
   <div class="logoWrap"><img id="logoImg" src="img/logo.png" alt="DS-Kart – Danke Sonja Kart"><div class="splash" id="splash">V2 Performance Update</div></div>
   <div class="textLogo"><div class="logo">DS<span>-</span>KART</div>
   <div class="sub">Danke Sonja Kart</div></div>
+  <a class="btn" id="phoneStart" href="?m=host">📱 Handy-Modus starten</a>
   <div class="blink">Drück irgendwas!</div>
   <div class="credit">Strecken nach echten Straßen · Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Fan-Projekt, keine Verbindung zu irgendwelchen Firmen</div>
 </div>
@@ -192,7 +215,7 @@ kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-size:12px;
   <div class="slots" id="slots"></div>
   <div class="hint">Mitmachen: <kbd>Leertaste</kbd> (WASD) · <kbd>Shift rechts</kbd> (Pfeile) · Controller <kbd>A</kbd> · Handy über QR.
     Fahrer wechseln: links/rechts · bestätigen: nochmal drücken · raus: <kbd>Esc</kbd>/<kbd>B</kbd></div>
-  <div style="margin-top:16px;display:flex;gap:12px"><button class="btn" onclick="location.href='./'">🏠</button><button class="btn" id="toAudio">🎙 Audio-Profil</button><button class="btn" id="toSettings">⚙ Einstellungen</button><button class="btn" id="toSetup">Weiter ▶</button></div>
+  <div class="actions" style="margin-top:16px;display:flex;gap:12px"><button class="btn" onclick="location.href='./'">🏠</button><button class="btn" id="toAudio">🎙 Audio-Profil</button><button class="btn" id="toSettings">⚙ Einstellungen</button><button class="btn" id="toSetup">Weiter ▶</button></div>
 </div>
 
 <div class="screen" id="s-setup">

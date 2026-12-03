@@ -24,6 +24,11 @@ export function createTouchUI() {
   #touch .menu{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:center;gap:12px;pointer-events:auto}
   #touch.menu .menu{display:flex}#touch.menu .zone,#touch.menu .btns{display:none}
   #touch .menu button{width:64px;height:64px;background:rgba(43,58,92,.9);font-size:22px}
+  @media (max-width:700px), (pointer:coarse) and (max-height:540px){
+    #touch .menu{gap:4px;padding:0 4px}
+    #touch .menu button{width:clamp(34px,calc((100vw - 32px)/7),56px);height:48px;font-size:16px}
+    #touch.menu .top{display:none}
+  }
   #touch .menu .ok{background:#2e8b57}`;
   document.head.append(css);
   const el = document.createElement("div"); el.id = "touch";
