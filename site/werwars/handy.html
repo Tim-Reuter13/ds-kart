@@ -117,9 +117,9 @@ h1{font-family:"Lilita One",sans-serif;font-size:40px;margin:6px 0;color:var(--y
 #hostTop{display:flex;gap:12px;align-items:center}
 #hqr{background:#fff;border-radius:10px;padding:6px;width:110px;height:110px;flex:none}#hqr svg{width:100%;height:100%}
 #hcode{font-family:"Lilita One",sans-serif;font-size:42px;letter-spacing:6px;color:var(--y)}
-.hopt{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px;font:800 12px Nunito,sans-serif}
+.hopt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font:800 13px Nunito,sans-serif}
 .hopt span{color:#b9c6da;min-width:72px}
-.hopt button{border:0;border-radius:9px;padding:6px 9px;background:#24304a;color:#fff;font:800 12px Nunito,sans-serif}
+.hopt button{border:0;border-radius:11px;padding:9px 12px;min-height:38px;min-width:44px;background:#24304a;color:#fff;font:800 13px Nunito,sans-serif}
 .hopt button.sel{background:var(--y);color:#2a1a00}
 .or{display:flex;align-items:center;gap:8px;color:#7d8aa3;font-weight:800;margin:14px 0 4px}.or::before,.or::after{content:"";flex:1;height:2px;background:var(--line)}
 body.mode3d #cv{display:none}
@@ -163,6 +163,7 @@ body.mode3d #cv3d{display:block}
   <div id="avs"></div>
   <div id="lplayers"></div>
   <button class="go" id="lstart">Runde starten</button>
+  <button class="go" id="homeL" style="background:#2b3a5c;box-shadow:0 5px 0 #1a2338;display:none">🏠 Alle zurück zur Timtendo-Lobby</button>
   <div class="msg" id="lmsg"></div>
 </div>
 
@@ -192,13 +193,13 @@ body.mode3d #cv3d{display:block}
 <div class="ov" id="ovTask"><button class="x" id="taskX">✕</button><div class="taskbox" id="taskBox"></div><div id="taskHint"></div></div>
 <div class="ov" id="ovMeet"><h2 id="mtitle"></h2><div id="msub" style="text-align:center;font-weight:800"></div><div id="mstage"></div><div id="vlist"></div><button class="go" id="vskip" style="max-width:560px;background:#4a5470;box-shadow:0 5px 0 #2a3248">Überspringen</button></div>
 <div class="ov" id="ovDead"><h2 style="color:var(--red)" id="deadT">Gekillt!</h2><div id="deadBy"></div><div style="text-align:center;font-weight:800;margin-top:10px;max-width:420px" id="deadSub"></div><button class="go" id="deadOk" style="max-width:360px">Als Geist weitermachen 👻</button></div>
-<div class="ov" id="ovOver"><h2 id="oT"></h2><div id="oWhy" style="font-weight:800;text-align:center"></div><div id="oList" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0"></div><button class="go" id="oAgain" style="max-width:360px">Zurück zur Lobby</button></div>
+<div class="ov" id="ovOver"><h2 id="oT"></h2><div id="oWhy" style="font-weight:800;text-align:center"></div><div id="oList" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0"></div><button class="go" id="oAgain" style="max-width:360px">Nochmal spielen</button><button class="go" id="oHome" style="background:#2b3a5c;box-shadow:0 5px 0 #1a2338;display:none;max-width:360px">🏠 Timtendo-Lobby (anderes Spiel)</button></div>
 <div class="ov" id="mapOv"><button class="x" id="mapX">✕</button><canvas id="mapCv"></canvas></div>
 <div class="ov" id="ovVent"><div class="panelBox"><b id="ventWhere">Im Schacht</b><div class="hint" style="text-align:center">Niemand sieht dich. Krabbel weiter oder komm raus.</div><div id="ventOpts"></div><button class="red" id="ventOut">⬆ Raus aus dem Schacht</button></div></div>
 <div class="ov" id="ovHide"><div class="panelBox"><b id="hideWhere">Versteckt</b><div class="hint" style="text-align:center" id="hideSub"></div><button class="red" id="hideOut">Rauskommen</button></div></div>
 <div class="ov" id="ovCams"><button class="x" id="camsX">✕</button><div style="font-family:'Lilita One';font-size:24px;color:var(--y);margin-bottom:8px">📹 Überwachungskameras</div><canvas id="camsCv"></canvas><div class="hint" style="margin-top:8px">Solange du schaust, blinken die Kameras rot – die anderen sehen das.</div></div>
 <div class="ov" id="ovKill"><canvas id="killCv"></canvas></div>
-<div class="ov" id="ovMenu"><button class="x" id="menuX">✕</button><div class="panelBox"><b>Menü</b><div class="hint" style="text-align:center">Raum-Code: <span id="mcode" style="font-weight:900;color:var(--y);letter-spacing:3px"></span> – andere können damit jederzeit (wieder) rein.</div><button id="mReconnect">🔄 Neu verbinden</button><button id="mMic">🔇 Mikro aus</button><button id="mLeave">🏠 Zum Timtendo-Menü</button></div></div>
+<div class="ov" id="ovMenu"><button class="x" id="menuX">✕</button><div class="panelBox"><b>Menü</b><div class="hint" style="text-align:center">Raum-Code: <span id="mcode" style="font-weight:900;color:var(--y);letter-spacing:3px"></span> – andere können damit jederzeit (wieder) rein.</div><button id="mReconnect">🔄 Neu verbinden</button><button id="mMic">🔇 Mikro aus</button><button id="mLeave">🏠 Zur Timtendo-Lobby</button></div></div>
 
 <script src="../vendor/peerjs.min.js"></script>
 <script src="../js/mqttlite.js"></script>

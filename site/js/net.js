@@ -68,7 +68,7 @@ export class Net {
       if (peer !== this.peer) return;
       if (err.type === "unavailable-id") {
         // nach einem Neuladen haengt die alte ID noch kurz am Server -> erst ein paar Mal mit demselben Code probieren
-        if (tries < 4) { this.rtcState = "verbinde…"; this.rtcTimer = setTimeout(() => this.openRTC(tries + 1), 2500); }
+        if (tries < 10) { this.rtcState = "verbinde…"; this.rtcTimer = setTimeout(() => this.openRTC(tries + 1), 2000); } // Spielwechsel: Code bleibt gleich, alte ID ist gleich frei
         else { this.setCode(rndCode()); this.openRTC(0); }
       } else if (["network", "server-error", "socket-error", "socket-closed", "disconnected"].includes(err.type)) {
         this.rtcState = "Server weg – versuche neu…"; this.updStatus();

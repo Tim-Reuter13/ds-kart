@@ -180,6 +180,56 @@ kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-size:12px;
   #s-lobby .slots{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
   #s-lobby .actions{flex-wrap:wrap;justify-content:center}
 }
+
+/* ---------- Handy-Modus (Lobby-Handy + Mitspieler-Handys) ---------- */
+body.phonemode #ttHome,body.phonemode #kidBtn{display:none!important}
+#mclient{background:radial-gradient(ellipse at 50% 0,#22305a,#0d1220 70%);align-items:flex-start;padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+#mclient .mcard{gap:12px;margin:0 auto}
+#mclient .mhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#mclient .mchip{font:900 14px Arial,sans-serif;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);padding:6px 12px;border-radius:20px;white-space:nowrap}
+#mclient .mchip b{font-family:"Lilita One",sans-serif;font-weight:400;letter-spacing:3px;color:#ffd23a;font-size:17px}
+#mclient .msec{background:rgba(10,16,34,.72);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:12px}
+#mclient .mlbl{font:900 12px Arial,sans-serif;color:#a9b7cf;text-transform:uppercase;letter-spacing:.4px;margin:0 0 8px 2px}
+#mclient .mgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+#mclient .mdrv{align-items:center;text-align:center;padding:8px 6px;position:relative;cursor:pointer}
+#mclient .mdrv img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#0b1730;border:3px solid rgba(255,255,255,.2)}
+#mclient .mdrv b{font-size:14px}#mclient .mdrv small{font-size:10px;line-height:1.2}
+#mclient .mdrv.mine{border-color:#ffd23a;background:#2a3350;box-shadow:0 0 0 3px rgba(255,210,58,.25)}
+#mclient .mdrv.mine::after{content:"✔";position:absolute;right:6px;top:6px;background:#ffd23a;color:#2a1a00;width:22px;height:22px;border-radius:50%;font:900 13px/22px Arial;text-align:center}
+#mclient .mplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#mclient .mpl{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border-radius:14px;padding:6px 8px;min-width:0}
+#mclient .mpl img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid;flex:none}
+#mclient .mpl b{display:block;font:800 14px Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mclient .mpl small{color:#b9c6da;font-size:11px}
+#mclient .mpl.off{opacity:.45}
+#mclient .mtracks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#mclient .mtr{height:92px;border-radius:14px;border:3px solid transparent;background:#223 center/cover;position:relative;overflow:hidden;color:#fff;text-align:left;padding:0;display:flex;align-items:flex-end;cursor:pointer}
+#mclient .mtr::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,0) 40%,rgba(0,0,0,.8))}
+#mclient .mtr b{position:relative;font:400 17px "Lilita One",sans-serif;padding:6px 8px;text-shadow:0 2px 3px #000}
+#mclient .mtr.sel{border-color:#ffd23a;box-shadow:0 0 0 3px rgba(255,210,58,.3)}
+#mclient .mrow2{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:none;border:0;padding:0}
+#mclient .msec.mrow2{background:rgba(10,16,34,.72);border:1px solid rgba(255,255,255,.12);padding:12px}
+#mclient .mseg{display:flex;gap:4px;flex-wrap:wrap}
+#mclient .mseg button{flex:1;border:0;border-radius:10px;padding:10px 6px;background:#24304a;color:#fff;font:800 14px Arial,sans-serif;cursor:pointer;min-width:44px}
+#mclient .mseg button.sel{background:#ffd23a;color:#2a1a00}
+#mclient .btn{width:100%;margin:0}
+#mclient .mgo{font-size:22px;padding:16px;background:linear-gradient(180deg,#ffd84a,#f0a92a);color:#2a1a00;border:0;box-shadow:0 5px 0 #a86a10}
+#mclient .malt{font-size:14px;padding:12px 8px}
+@media (orientation:landscape) and (max-height:560px){#mclient .mcard{width:min(900px,100%)}#mclient .mtracks{grid-template-columns:repeat(4,1fr)}#mclient .mtr{height:76px}}
+/* Fernseher-Screens am Handy (Ergebnis, Pause, Laden) */
+@media (max-width:760px),(max-height:520px){
+  .screen{padding:max(10px,env(safe-area-inset-top)) 10px 14px!important;justify-content:flex-start!important;overflow-y:auto}
+  .screen h2{font-size:26px!important;margin:6px 0 10px!important;text-align:center}
+  .screen .row{flex-wrap:wrap;justify-content:center;gap:8px!important}
+  .screen .btn{font-size:16px!important;padding:11px 14px!important}
+  .panel{padding:8px!important;max-width:100%;overflow-x:auto}
+  table.res{font-size:13px}table.res td{padding:4px 5px!important}
+  table.res img{width:24px!important;height:24px!important;margin-right:4px!important}
+  #awards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#awards .aw{min-width:0;flex:1 1 140px;padding:6px!important}
+  #pause .panel{flex-wrap:wrap}
+}
+#rotHint{display:none;position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;background:rgba(10,16,34,.8);border:2px solid #ffd23a;color:#fff;font:800 14px Arial,sans-serif;padding:8px 14px;border-radius:20px;pointer-events:none;white-space:nowrap;animation:rotp 1.6s ease-in-out infinite alternate}
+@keyframes rotp{to{transform:translateX(-50%) scale(1.05)}}
+@media (orientation:portrait){body.phonemode.inrace #rotHint{display:block}}
 </style>
 </head>
 <body class="inmenu">
@@ -193,7 +243,7 @@ kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-size:12px;
   <div class="logoWrap"><img id="logoImg" src="img/logo.png" alt="DS-Kart – Danke Sonja Kart"><div class="splash" id="splash">V2 Performance Update</div></div>
   <div class="textLogo"><div class="logo">DS<span>-</span>KART</div>
   <div class="sub">Danke Sonja Kart</div></div>
-  <a class="btn" id="phoneStart" href="?m=host">📱 Handy-Modus starten</a>
+  <a class="btn" id="phoneStart" href="lobby.html">📱 Mit Handys spielen (Lobby)</a>
   <div class="blink">Drück irgendwas!</div>
   <div class="credit">Strecken nach echten Straßen · Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Fan-Projekt, keine Verbindung zu irgendwelchen Firmen</div>
 </div>
@@ -215,7 +265,7 @@ kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-size:12px;
   <div class="slots" id="slots"></div>
   <div class="hint">Mitmachen: <kbd>Leertaste</kbd> (WASD) · <kbd>Shift rechts</kbd> (Pfeile) · Controller <kbd>A</kbd> · Handy über QR.
     Fahrer wechseln: links/rechts · bestätigen: nochmal drücken · raus: <kbd>Esc</kbd>/<kbd>B</kbd></div>
-  <div class="actions" style="margin-top:16px;display:flex;gap:12px"><button class="btn" onclick="location.href='./'">🏠</button><button class="btn" id="toAudio">🎙 Audio-Profil</button><button class="btn" id="toSettings">⚙ Einstellungen</button><button class="btn" id="toSetup">Weiter ▶</button></div>
+  <div class="actions" style="margin-top:16px;display:flex;gap:12px"><button class="btn" id="homeBtn">🏠</button><button class="btn" id="toAudio">🎙 Audio-Profil</button><button class="btn" id="toSettings">⚙ Einstellungen</button><button class="btn" id="toSetup">Weiter ▶</button></div>
 </div>
 
 <div class="screen" id="s-setup">
@@ -282,6 +332,7 @@ kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-size:12px;
 
 <div id="netst"></div>
 
+<div id="rotHint">📱↻ Handy quer halten – dann siehst du mehr</div>
 <script src="vendor/peerjs.min.js"></script>
 <script src="js/mqttlite.js"></script>
 <script src="vendor/qrcode.js"></script>

@@ -16,6 +16,7 @@ import { FAMILY, setFamily } from "./family.js";
 import { createTouchUI, mirrorInit, mirrorApply, mirrorUpdate } from "./mobile.js";
 // Handy-Modus: ?m=host -> dieses Handy ist Lobby + rechnet das Rennen; ?m=join -> Mitspieler-Handy mit eigener Ansicht
 const MODE = new URLSearchParams(location.search).get("m");
+const SLOT = new URLSearchParams(location.search).get("slot") || ""; // Test: mehrere Handys im selben Browser
 const touchUI = MODE ? createTouchUI() : null;
 
 const $ = (s) => document.querySelector(s);
@@ -107,8 +108,10 @@ const state = {
 function show(id) {
   for (const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id === "s-" + id || (id === "pause" && s.id === "pause"));
   document.body.classList.toggle("inmenu", id === "title" || id === "lobby");
+  document.body.classList.toggle("inrace", id === "race");
   state.screen = id;
-  if (touchUI) touchUI.show(id === "race" ? "race" : MODE === "host" ? "menu" : null);
+  if (touchUI) touchUI.show(id === "race" ? "race" : null);
+  if (MODE === "host" && mhost) { mhost.classList.toggle("on", id === "lobby" || id === "setup" || id === "title"); if (id === "lobby" || id === "setup") renderMHost(); }
   if (MODE === "join") { $("#mclient").classList.toggle("on", id !== "race" && id !== "pause"); }
   if (id !== "race" && id !== "pause") { const g = hudCanvas.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, hudCanvas.width, hudCanvas.height); }
   for (const pid of net.phones.keys()) if (!waiting.has(pid)) net.send(pid, { t: "mode", m: id === "race" ? "race" : id === "lobby" ? "pick" : "menu" });
@@ -118,7 +121,7 @@ function show(id) {
 // ---------------- Netz
 net.on("ready", (code) => {
   $("#code").textContent = code;
-  net.broadcast({ t: "go", game: "kart" }); // Handys vom Timtendo-Menue mitnehmen
+  net.broadcast({ t: "go", game: "kart", phone: MODE === "host" ? 1 : 0 }); // Handys aus der Lobby / vom Timtendo-Menue mitnehmen
   try { const q = qrcode(0, "M"); q.addData(net.joinUrl()); q.make(); $("#pauseQr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); $("#pauseCode").textContent = code; } catch (e) {}
   const url = MODE === "host" ? net.joinUrl("kart.html") + "&m=join" : net.joinUrl();
   $("#joinurl").textContent = url;
@@ -134,7 +137,8 @@ const waiting = new Set(); // Handys, die waehrend eines Rennens kamen -> danach
 const inRace = () => state.screen === "race" || state.screen === "pause" || state.screen === "load";
 net.on("join", (id) => {
   const pg = net.phone(id).pg;
-  if (pg && pg !== "kart" && pg !== "kartm") { net.send(id, { t: "go", game: "kart" }); return; } // kommt vom Timtendo-Menue / anderem Spiel
+  // Handy-Modus: jedes Handy bekommt seine eigene Rennansicht (nie nur Controller); sonst: Lobby/Menue-Handys als Controller rein
+  if (MODE === "host" ? pg !== "kartm" : (pg && pg !== "kart" && pg !== "kartm")) { net.send(id, { t: "go", game: "kart", phone: MODE === "host" ? 1 : 0 }); return; }
   if (state.screen === "title") { show("lobby"); renderLobby(); } // Handy kommt vom Timtendo-Menue -> gleich in die Lobby
   if (!state.players.find(p => p.dev === id)) {
     if (state.players.length >= 8) net.send(id, { t: "full", why: "max" });
@@ -174,7 +178,7 @@ function sendLobby() {
   for (const p of state.players) {
     if (!p.dev.startsWith("ph")) continue;
     net.send(p.dev, { t: "lobby", mine: DRIVERS[p.di]?.id, ready: p.ready,
-      drivers: DRIVERS.map((d, i) => ({ id: d.id, name: d.name, car: d.car, color: d.hud, trait: d.trait || "", st: statLevels(d), taken: state.players.some(o => o !== p && o.di === i && o.ready) })) });
+      drivers: DRIVERS.map((d, i) => ({ id: d.id, name: d.name, car: d.car, color: d.hud, trait: d.trait || "", st: statLevels(d), portrait: d.portrait || "", taken: state.players.some(o => o !== p && o.di === i && o.ready) })) });
   }
 }
 if (MODE !== "join") net.start(); // sofort erreichbar (Handys springen vom Timtendo-Menue direkt hierher)
@@ -221,6 +225,7 @@ function renderLobby() {
       <div class="arrows">${p.ready ? "✔ bereit" : p.dev.startsWith("ph") ? "wählt am Handy…" : "◀ ▶ wählen · OK"}</div></div>`;
   }
   box.innerHTML = html;
+  if (MODE === "host") renderMHost();
 }
 
 // ---------------- Strecken-Auswahl
@@ -245,6 +250,8 @@ $("#qBtns").addEventListener("click", e => { const c = e.target.closest("[data-q
 $("#go").onclick = () => startRace();
 $("#toSetup").onclick = () => toSetup();
 $("#toAudio").onclick = () => audioUI.open("lobby");
+$("#homeBtn").onclick = () => goHome();
+if (MODE) { const th = $("#ttHome"); if (th) th.onclick = (e) => { e.preventDefault(); goHome(); }; }
 // ---------------- Einstellungen
 const vol = (() => { try { return JSON.parse(localStorage.getItem("dskart_vol")) || { mus: 70, sfx: 80 }; } catch (e) { return { mus: 70, sfx: 80 }; } })();
 function applyVol() { audio.ensure(); if (audio.musicBus) { audio.musicBus.gain.value = 0.32 * vol.mus / 100; audio.sfxBus.gain.value = 0.75 * vol.sfx / 100; } }
@@ -380,8 +387,16 @@ function renderResults() {
 }
 $("#resBtns").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) RES_BTNS[+b.dataset.i][1](); });
 const quitRace = () => { if (state.race) { state.race.dispose(); state.race = null; } audio.stopMusic(); };
+// Zurueck zur Timtendo-Lobby (alle Handys kommen mit)
+function goHome() {
+  if (MODE === "host") { net.broadcast({ t: "go", game: "lobby" }); setTimeout(() => { location.href = "lobby.html?host=1" + (SLOT ? "&slot=" + SLOT : ""); }, 300); }
+  else if (MODE === "join") location.href = "lobby.html?r=" + (new URLSearchParams(location.search).get("r") || "") + (SLOT ? "&slot=" + SLOT : "");
+  else location.href = "./";
+}
+window.__goHome = goHome;
 const PAUSE_BTNS = [["Weiter", () => resume()], ["Neustart", () => startRace()], ["Andere Strecke", () => { quitRace(); show("setup"); renderSetup(); }],
   ["Fahrer wechseln", () => { quitRace(); for (const p of state.players) p.ready = false; show("lobby"); renderLobby(); sendLobby(); }]];
+if (MODE === "host") { SINGLE_BTNS.push(["🏠 Lobby", goHome]); PAUSE_BTNS.push(["🏠 Lobby", goHome]); }
 function renderPause() { $("#pauseBtns").innerHTML = PAUSE_BTNS.map(([n], i) => `<button class="btn ${state.focus.col === i ? "focus" : ""}" data-i="${i}">${n}</button>`).join(""); }
 $("#pauseBtns").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) PAUSE_BTNS[+b.dataset.i][1](); });
 function pause() { if (!state.race) return; state.race.paused = true; audio.stopEngines(); state.focus = { row: 0, col: 0 }; show("pause"); renderPause(); }
@@ -488,14 +503,56 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // ---------------- Handy-Modus
+// Lobby-Handy: eigene Handy-Oberflaeche statt der Fernseher-Ansicht (Fahrer, Mitfahrer, Strecke, Start)
+var mhost = null;
+function renderMHost() {
+  if (!mhost) return;
+  const me = state.players.find(p => p.dev === "touch");
+  const takenBy = new Map(state.players.filter(p => p !== me && p.ready).map(p => [p.di, p]));
+  const pname = (p) => p.dev === "touch" ? "Du" : p.dev.startsWith("ph") ? (net.phone(p.dev)?.name || "Handy") : devLabel(p.dev);
+  const n = state.players.length;
+  const tr = TRACKS.map((t, i) => [i, t.name, `img/tracks/${TRACK_IMG[t.id] || t.id}.jpg`]).concat([[TRACKS.length, "🏆 Grand Prix", "img/tracks/gp.jpg"]]);
+  mhost.innerHTML = `<div class="mcard">
+    <div class="mhead"><div class="mtitle">🏎️ DS-Kart</div><div class="mchip">Code <b>${net.code || "····"}</b></div></div>
+    <div class="msec"><div class="mlbl">Dein Fahrer</div><div class="mgrid">${DRIVERS.map((d, i) => { const t = takenBy.get(i); return `<button class="mdrv ${me && me.di === i ? "mine" : ""} ${t ? "taken" : ""}" data-di="${i}" ${t ? "disabled" : ""}>${d.portrait ? `<img src="${d.portrait}" alt="">` : `<span style="background:${d.hud}"></span>`}<b>${d.name}</b><small>${t ? pname(t) : d.car}</small></button>`; }).join("")}</div></div>
+    <div class="msec"><div class="mlbl">Fahrer im Rennen (${n})</div><div class="mplist">${state.players.map(p => { const d = DRIVERS[p.di], on = !p.dev.startsWith("ph") || net.phone(p.dev)?.online; return `<div class="mpl ${on ? "" : "off"}">${d.portrait ? `<img src="${d.portrait}" alt="" style="border-color:${d.hud}">` : ""}<div><b>${pname(p)}</b><small>${d.name} · ${p.ready ? "✔ bereit" : "wählt noch…"}${on ? "" : " · getrennt"}</small></div></div>`; }).join("")}</div>
+      <div class="small" style="margin-top:6px">Freie Plätze fahren Computer-Gegner. Neue Leute kommen mit dem Code <b>${net.code || ""}</b> über die Timtendo-Lobby dazu.</div></div>
+    <div class="msec"><div class="mlbl">Strecke</div><div class="mtracks">${tr.map(([i, nm, img]) => `<button class="mtr ${state.track === i ? "sel" : ""}" data-t="${i}" style="background-image:url(${img})"><b>${nm}</b></button>`).join("")}</div></div>
+    <div class="msec mrow2"><div><div class="mlbl">Klasse</div><div class="mseg">${Object.entries(CLASSES).map(([k, c]) => `<button class="${state.cls === k ? "sel" : ""}" data-c="${k}">${c.name}</button>`).join("")}</div></div>
+      <div><div class="mlbl">Runden</div><div class="mseg">${[2, 3, 5].map(l => `<button class="${state.laps === l ? "sel" : ""}" data-l="${l}">${l}</button>`).join("")}</div></div></div>
+    <button class="btn mgo" id="mstart">▶ Rennen starten</button>
+    <div class="mrow2"><button class="btn malt" id="mkid">👶 Kindermodus: ${FAMILY ? "an" : "aus"}</button><button class="btn malt" id="mhome">🏠 Timtendo-Lobby</button></div>
+  </div>`;
+}
+function mhostClick(e) {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  audio.ensure();
+  const me = state.players.find(p => p.dev === "touch");
+  if (b.dataset.di !== undefined && me) {
+    const di = +b.dataset.di, other = state.players.find(o => o !== me && o.di === di && !o.ready);
+    me.di = di; me.ready = true; savePref(me); audio.sfx("confirm");
+    if (other) other.di = freeDriver(di + 1, 1, other);
+    renderLobby(); sendLobby(); return;
+  }
+  if (b.dataset.t !== undefined) { state.track = +b.dataset.t; audio.sfx("select"); renderMHost(); return; }
+  if (b.dataset.c) { state.cls = b.dataset.c; audio.sfx("select"); renderMHost(); return; }
+  if (b.dataset.l) { state.laps = +b.dataset.l; audio.sfx("select"); renderMHost(); return; }
+  if (b.id === "mstart") { state.players = state.players.filter(q => q.ready || !phoneGone(q)); for (const p of state.players) p.ready = true; startRace(); return; }
+  if (b.id === "mhome") { goHome(); return; }
+  if (b.id === "mkid") { setFamily(!FAMILY); return; }
+}
+if (MODE) document.body.classList.add("phonemode");
 if (MODE === "host") {
+  mhost = document.createElement("div"); mhost.id = "mclient"; mhost.className = "host"; document.body.append(mhost);
+  mhost.addEventListener("click", mhostClick);
+  net.on("ready", () => { if (state.screen === "lobby" || state.screen === "setup") renderMHost(); });
   // dieses Handy spielt per Touch mit und ist die Lobby
   setTimeout(() => { show("lobby"); if (!state.players.find(p => p.dev === "touch")) addPlayer("touch"); renderLobby(); }, 300);
 }
 if (MODE === "join") {
   const qsM = new URLSearchParams(location.search), code = (qsM.get("r") || "").toUpperCase();
   const getN = (k) => { try { return JSON.parse(localStorage.getItem(k)) || ""; } catch (e) { return ""; } };
-  let myName = getN("tt_name") || getN("dsk2_name") || "";
+  let myName = getN("tt_name" + SLOT) || getN("tt_name") || getN("dsk2_name") || "";
   const ov = document.createElement("div"); ov.id = "mclient"; ov.className = "on";
   document.body.append(ov);
   const BITS = ["gas", "brake", "drift", "item", "back", "up", "down", "left", "right", "ok", "cancel", "start", "cam"];
@@ -507,7 +564,7 @@ if (MODE === "join") {
   };
   const connect = () => {
     render(`<div class="small">Verbinde mit ${code} …</div>`);
-    link = new PhoneLink({ getCode: () => code, getName: () => myName, tokenKey: "dskm_token", page: "kartm", onStatus: (t, ok) => { const e = document.querySelector("#mnet"); if (e) e.textContent = t; }, onMsg });
+    link = new PhoneLink({ getCode: () => code, getName: () => myName, tokenKey: "dskm_token" + SLOT, page: "kartm", onStatus: (t, ok) => { const e = document.querySelector("#mnet"); if (e) e.textContent = t; }, onMsg });
     link.start();
     setInterval(sendInput, 50);
   };
@@ -520,7 +577,7 @@ if (MODE === "join") {
   };
   function renderPick() {
     if (!lobby) { render(`<div class="small" id="mnet">verbunden</div><div class="small">Warte auf das Lobby-Handy …</div>`); return; }
-    render(`<div class="small" id="mnet">verbunden</div><div class="small">${lobby.ready ? "✔ Bereit – warte auf den Start …" : "Wähl deinen Fahrer:"}</div><div class="mgrid">${lobby.drivers.map(d => `<button class="mdrv ${d.id === lobby.mine ? "mine" : ""} ${d.taken ? "taken" : ""}" data-d="${d.id}" ${d.taken ? "disabled" : ""}><span style="background:${d.color}"></span>${d.name}<small>${d.car}</small></button>`).join("")}</div>`);
+    render(`<div class="small" id="mnet">verbunden</div><div class="small">${lobby.ready ? "✔ Bereit – warte auf den Start …" : "Wähl deinen Fahrer:"}</div><div class="mgrid">${lobby.drivers.map(d => `<button class="mdrv ${d.id === lobby.mine ? "mine" : ""} ${d.taken ? "taken" : ""}" data-d="${d.id}" ${d.taken ? "disabled" : ""}>${d.portrait ? `<img src="${d.portrait}" alt="">` : `<span style="background:${d.color}"></span>`}<b>${d.name}</b><small>${d.taken ? "vergeben" : d.car}</small></button>`).join("")}</div>`);
     ov.querySelectorAll("[data-d]").forEach(b => b.onclick = () => link.send({ t: "pick", driver: b.dataset.d }));
   }
   async function startMirror(m) {
@@ -545,6 +602,15 @@ if (MODE === "join") {
     else if (m.t === "ks" && state.race && state.race.mirrorClient) { mirrorApply(state.race, m); if (m.fin && !state.race.replay && !state.race.ended) state.race.finish(); }
     else if (m.t === "full") render(`<div class="small">${m.why === "race" ? "Gerade läuft ein Rennen – du fährst im nächsten mit." : "Schon 8 Fahrer drin."}</div>`);
     else if (m.t === "rumble" && navigator.vibrate) navigator.vibrate(m.ms);
+    else if (m.t === "go" && m.game !== "kart") {
+      render(`<div class="small">Es geht weiter …</div>`);
+      const sl = SLOT ? "&slot=" + SLOT : "";
+      setTimeout(() => {
+        if (m.game === "lobby") location.href = "lobby.html?r=" + code + sl;
+        else if (m.game === "werwars") { try { localStorage.setItem("ww_code", JSON.stringify(code)); localStorage.setItem("ww_name" + SLOT, JSON.stringify(myName)); localStorage.setItem("ww_joinedAt" + SLOT, JSON.stringify(Date.now())); localStorage.setItem("ww_hostMode" + SLOT, "false"); } catch (e) {} location.href = "werwars/handy.html?r=" + code + sl; }
+        else if (m.game === "hub") location.href = "hub.html?r=" + code;
+      }, m.game === "lobby" ? 1600 : 900);
+    }
   }
   show("mobile");
   if (myName && code) connect(); else askName();

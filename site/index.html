@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Timtendo</title>
+<script>
+// Handy = Standard: Timtendo-Lobby nur mit Handys. Die Konsole (Fernseher/PC) gibt es nur noch als Option (?tv=1).
+(function () {
+  var q = new URLSearchParams(location.search);
+  var phone = matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 820;
+  if (phone && !q.has("tv")) location.replace("lobby.html" + (q.get("r") ? "?r=" + q.get("r") : ""));
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='10' width='56' height='44' rx='14' fill='%23ff4a3d'/%3E%3Ccircle cx='22' cy='32' r='8' fill='%23fff'/%3E%3Crect x='36' y='26' width='16' height='12' rx='4' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
@@ -102,7 +110,7 @@ body.light #bgimg{filter:blur(16px) brightness(1.15) saturate(.7);opacity:.45}
     <div id="gtitle"></div>
     <div id="row"></div>
     <div id="gsub"></div>
-    <a id="phoneMode" href="kart.html?m=host">📱 DS-Kart im Handy-Modus</a>
+    <a id="phoneMode" href="lobby.html">📱 Ohne PC spielen: Handy-Lobby</a>
   </div>
   <div id="bottom"></div>
   <div id="foot"><span>🎮 Tastatur · Controller · Maus · Touch</span><span><span class="key">A</span>Starten<span class="key">⏎</span>Enter</span></div>

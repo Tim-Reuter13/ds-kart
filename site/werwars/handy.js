@@ -66,7 +66,7 @@ $("#hostBtn").onclick = async () => {
   const name = checkName(); if (!name) return;
   $("#jmsg").textContent = "Lobby wird aufgemacht…";
   const [{ Net }, { createEngine }] = await Promise.all([import("../js/net.js"), import("./engine.js")]);
-  const net = new Net({ key: "ww_phonehost" + SLOT });
+  const net = new Net({ key: FROM_LOBBY ? "tt_code" : "ww_phonehost" + SLOT });
   const E = createEngine({ net, test: qs.has("test"), storeKey: "ww_phoneset", ui: {} });
   HOST = { net, E };
   net.on("ready", (code) => { $("#hcode").textContent = code; const url = net.joinUrl("handy.html"); try { const q = qrcode(0, "M"); q.addData(url); q.make(); $("#hqr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {} });
@@ -74,9 +74,24 @@ $("#hostBtn").onclick = async () => {
   link = net.localLink(name, "host-" + (store.get("hostTok", "") || (store.set("hostTok", Math.random().toString(36).slice(2)), store.get("hostTok", ""))), (m) => onMsg(m));
   store.set("hostMode" + SLOT, true);
   $("#net").textContent = "Lobby-Handy";
+  $("#homeL").style.display = ""; $("#oHome").style.display = "";
   keepAwake(); tone(660);
 };
 
+// aus der Timtendo-Lobby: Name kommt von dort, Lobby-Handy macht direkt auf
+const FROM_LOBBY = qs.get("m") === "host";
+if (FROM_LOBBY) {
+  const tn = (() => { try { return JSON.parse(localStorage.getItem("tt_name" + SLOT)) || JSON.parse(localStorage.getItem("tt_name")) || ""; } catch (e) { return ""; } })();
+  if (!$("#name").value && tn) $("#name").value = tn;
+  setTimeout(() => $("#hostBtn").click(), 30);
+}
+// zurueck in die Timtendo-Lobby (Host nimmt alle mit)
+function goHome() {
+  const sl = SLOT ? "&slot=" + SLOT : "";
+  store.set("joinedAt" + SLOT, 0);
+  if (HOST) { HOST.net.broadcast({ t: "go", game: "lobby" }); setTimeout(() => { location.href = "../lobby.html?host=1" + sl; }, 300); }
+  else location.href = "../lobby.html?r=" + $("#code").value.trim().toUpperCase() + sl;
+}
 let wake = null;
 async function keepAwake() { if (wake || !navigator.wakeLock || document.visibilityState !== "visible") return; try { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } catch (e) {} }
 document.addEventListener("visibilitychange", keepAwake); setInterval(keepAwake, 5000);
@@ -97,18 +112,20 @@ function onMsg(m) {
     case "hide": hideState(m); break;
     case "face": S.faces.set(m.id, faceImg(m.img)); break;
     case "vpeers": window.__voice && window.__voice.peers(m.list); break;
-    case "go": goGame(m.game); break;
+    case "go": goGame(m.game, m.phone); break;
     case "toast": toast(m.text); break;
     case "rumble": vib(m.ms); break;
   }
 }
 // Timtendo: Konsole wechselt das Spiel -> Handy wechselt mit (gleicher Raum-Code)
-function goGame(game) { setTimeout(() => goGame2(game), 900); }
-function goGame2(game) {
-  const code = $("#code").value.trim().toUpperCase();
+function goGame(game, phone) { setTimeout(() => goGame2(game, phone), game === "lobby" ? 1600 : 900); }
+function goGame2(game, phone) {
+  const code = $("#code").value.trim().toUpperCase(), sl = SLOT ? "&slot=" + SLOT : "";
   if (HOST || !code) return;
-  if (game === "kart") location.href = "../pad.html?r=" + code;
+  store.set("joinedAt" + SLOT, 0);
+  if (game === "kart") location.href = phone ? "../kart.html?m=join&r=" + code + sl : "../pad.html?r=" + code;
   else if (game === "hub") location.href = "../hub.html?r=" + code;
+  else if (game === "lobby") location.href = "../lobby.html?r=" + code + sl;
 }
 
 // ---------------- Lobby
@@ -545,7 +562,9 @@ $("#menuBtn").onclick = () => { $("#mcode").textContent = HOST ? (HOST.net.code 
 $("#menuX").onclick = () => ov("ovMenu", false);
 $("#mReconnect").onclick = () => { if (!HOST) { link.connect && link.connect(); toast("Verbinde neu …"); } ov("ovMenu", false); };
 $("#mMic").onclick = () => { if (!window.__voice) { toast("Sprachchat ist in dieser Runde aus"); return; } window.__voice.mute(!window.__voice.muted); $("#mMic").textContent = window.__voice.muted ? "🎤 Mikro an" : "🔇 Mikro aus"; };
-$("#mLeave").onclick = () => { store.set("joinedAt" + SLOT, 0); location.href = "../hub.html"; };
+$("#mLeave").onclick = () => goHome();
+$("#homeL").onclick = () => goHome();
+$("#oHome").onclick = () => goHome();
 
 // ---------------- Karte
 $("#mapBtn").onclick = () => {

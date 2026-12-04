@@ -429,7 +429,7 @@ function onMsg(m, link){
   else if (m.t === "rumble") rumble(m.ms);
   else if (m.t === "full") { $("#jmsg").textContent = m.why === "race" ? "Gerade läuft ein Rennen – du kommst danach automatisch rein." : "Schon 8 Spieler drin."; show("join"); }
   else if (m.t === "toast") { $("#pickmsg").textContent = m.text; tick(true); }
-  else if (m.t === "go") goGame(m.game);
+  else if (m.t === "go") goGame(m.game, m.phone);
   else if (m.t === "rec") startRecScreen(m);
   else if (m.t === "recEnd") { stopRecTimer(); if (mode === "rec") show(prevMode || "menu"); }
 }
@@ -438,12 +438,14 @@ function statBars(st){
   return `<div class="st">${row("speed", "Tempo")}${row("accel", "Beschl.")}${row("handling", "Handling")}${row("weight", "Gewicht")}</div>`;
 }
 // Timtendo: die Konsole wechselt das Spiel -> Handy wechselt mit (gleicher Raum-Code, Name wird mitgenommen)
-function goGame(game){ setTimeout(() => goGame2(game), 900); }
-function goGame2(game){
+function goGame(game, phone){ setTimeout(() => goGame2(game, phone), game === "lobby" ? 1600 : 900); }
+function goGame2(game, phone){
   const code = codeNow(), name = store.get("name", "");
   try {
     if (game === "werwars") { localStorage.setItem("ww_code", JSON.stringify(code)); localStorage.setItem("ww_name", JSON.stringify(name)); localStorage.setItem("ww_joinedAt", JSON.stringify(Date.now())); localStorage.setItem("ww_hostMode", "false"); location.href = "werwars/handy.html?r=" + code; }
     else if (game === "hub") location.href = "hub.html?r=" + code;
+    else if (game === "lobby") location.href = "lobby.html?r=" + code;
+    else if (game === "kart" && phone) location.href = "kart.html?m=join&r=" + code; // Handy-Rennen: eigene Ansicht statt Controller
   } catch(e){}
 }
 function renderPick(m){
